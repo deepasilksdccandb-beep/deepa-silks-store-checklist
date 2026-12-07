@@ -23,7 +23,7 @@ This is the MPS Silks checklist app re-branded for **Deepa Silks (Dharmapuri)**.
 |---|---|---|
 | Logo | `images/mps-logo.png` | `images/deepa-logo.png` |
 | Theme | maroon / gold / cream | red **#B5122A** / navy #0F2237 / cream |
-| Tagline | — | **தீப வணக்கம்** (login, “Submitted!” screen, PDF header) |
+| Tagline | — | **தீப வணக்கம்** (login, “Submitted!” screen, Admin sidebar, PDF header) |
 | Backend files | `MPS_BACKEND.gs`, `mps-core.gs` | `DEEPA_BACKEND.gs`, `deepa-core.gs` |
 | GitHub Actions variable | `MPS_API_ENDPOINT` | **`DEEPA_API_ENDPOINT`** |
 | Browser globals / storage keys | `MPS_CONFIG`, `MPS_API`, `mpsAuth`, `mps_…` | `DEEPA_CONFIG`, `DEEPA_API`, `deepaAuth`, `deepa_…` (so both apps can live on the same GitHub account without clashing) |
@@ -51,9 +51,9 @@ This is the MPS Silks checklist app re-branded for **Deepa Silks (Dharmapuri)**.
 | Missed vs pending | Sheet has no due times → **today = Pending**, **past dates = Missed** (documented rule) |
 | Completion % | distinct assigned tasks with a valid latest submission ÷ active assigned tasks; **failed ≠ passed** |
 | Dashboard | date filters, headline stats, section & staff breakdowns, daily trend, outstanding list, remarks + photos, updates log |
-| Admin UI | add / edit / activate / delete tasks, manage staff + PINs + roles, store settings — **no code changes needed** |
+| Admin UI | one Admin page with a left menu: **Overview** (who is assigned, who finished, who missed, per day, with a 7-day strip), read-only task list grouped by section (tasks are edited in the Google Sheet), staff management with a per-day activity view (stats, task history, photos), PIN reset, store settings — **no code changes needed** |
 | Photos | type/size validated, stored **private** in Drive, served only through authenticated `getPhoto`; **true capture time** read from the photo's EXIF before compression |
-| Admin photo gallery | Photos tab: date range + **section filter chips with counts**, tap-to-load thumbs, tap-to-enlarge, “Photo taken” vs “Submitted” times |
+| Admin photo gallery | Photos tab: date range + **section filter chips with counts** + staff filter, tap-to-load thumbs, tap-to-enlarge, “Photo taken” vs “Submitted” times |
 | PDF report | staff download an A4 PDF (summary, per-section table, photo thumbnails, page numbers) — generated **in the browser**, no server round-trip |
 | Export | `.xlsx` (primary) and `.csv` (secondary), formula-injection safe, generated client-side |
 | Audit | every submission keeps history (`Sequence: First/Update`, `Submission_ID`, update reason, timestamp) |
@@ -99,8 +99,7 @@ tells you it is not configured yet.
 deepa-silks-store-checklist/
 ├── index.html            # PIN login (keypad)
 ├── checklist.html        # staff: today's tasks, validation, photos, submit
-├── dashboard.html        # admin: stats, filters, breakdowns, trend, exports
-├── admin.html            # admin: tasks / staff / settings (server-enforced)
+├── admin.html            # admin: overview / tasks (read-only) / staff / photos / settings (server-enforced)
 ├── css/theme.css         # Deepa red #B5122A / navy / cream design system (+ shared C&B footer)
 ├── js/
 │   ├── config.js         # public endpoint (build-injected)
@@ -163,7 +162,7 @@ deepa-silks-store-checklist/
   with the vendored jsPDF; photos are fetched through the same private `getPhoto` endpoint (3 at a
   time, with progress) and re-compressed to ≤ 800 px before embedding. An admin-wide “PDF for any
   day/staff member” can be added later by calling `DeepaReport.buildReportData` with a
-  `getDashboard`-style payload and `downloadReport(...)` from `dashboard.html` — no backend change.
+  `getDashboard`-style payload and `downloadReport(...)` — no backend change.
 - **The Google Sheet is the source of truth** for tasks, users, submissions and settings. The app
   never assumes a fixed column order — headers are matched by alias, unmapped rows/columns are
   *reported* (dashboard “mapping problems”, admin log), never silently dropped.

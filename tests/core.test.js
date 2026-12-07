@@ -1,4 +1,4 @@
-// Backend core-logic tests — execute deepa-core.gs directly in Node.
+// Backend core-logic tests — execute mps-core.gs directly in Node.
 'use strict';
 
 const test = require('node:test');
@@ -8,17 +8,17 @@ const path = require('node:path');
 
 // -- load the .gs file through a CommonJS shim ------------------
 function loadCore() {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'backend', 'deepa-core.gs'), 'utf8');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'backend', 'mps-core.gs'), 'utf8');
   const mod = { exports: {} };
   new Function('module', 'exports', src)(mod, mod.exports);
   return mod.exports;
 }
 const C = loadCore();
 
-// -- fixtures: the real Deepa Silks workbook headers --------------
-const DEEPA_TASK_HEADERS = ['Task_ID', 'Section', 'Task_Name', 'Type', 'Mandatory', 'Photo_Required', 'Active'];
-const DEEPA_USER_HEADERS = ['Name', 'PIN', 'Active'];
-const DEEPA_SUB_HEADERS = ['Timestamp', 'Date', 'Staff_Name', 'Role', 'Section', 'Task_ID', 'Task_Name',
+// -- fixtures: the real MPS Silks workbook headers --------------
+const MPS_TASK_HEADERS = ['Task_ID', 'Section', 'Task_Name', 'Type', 'Mandatory', 'Photo_Required', 'Active'];
+const MPS_USER_HEADERS = ['Name', 'PIN', 'Active'];
+const MPS_SUB_HEADERS = ['Timestamp', 'Date', 'Staff_Name', 'Role', 'Section', 'Task_ID', 'Task_Name',
   'Type', 'Response', 'Photo_URL', 'Status', 'Remarks', 'Sequence', 'Override_Reason'];
 
 // -- SHA-256 / PIN hashing --------------------------------------
@@ -31,8 +31,8 @@ test('sha256Hex matches the published test vector for "abc"', () => {
 
 test('sha256Hex handles multi-byte input', () => {
   assert.strictEqual(
-    C.sha256Hex('Deepa Silks — ??????'),
-    C.sha256Hex('Deepa Silks — ??????')
+    C.sha256Hex('MPS Silks — ??????'),
+    C.sha256Hex('MPS Silks — ??????')
   );
   assert.notStrictEqual(C.sha256Hex('a'), C.sha256Hex('b'));
 });
@@ -78,8 +78,8 @@ test('isAdminRole: only "Admin" is an admin; Manager, HR and others are normal u
 });
 
 // -- column mapping ---------------------------------------------
-test('mapColumns maps the exact Deepa workbook headers', () => {
-  const col = C.mapColumns(DEEPA_TASK_HEADERS, 'task');
+test('mapColumns maps the exact MPS workbook headers', () => {
+  const col = C.mapColumns(MPS_TASK_HEADERS, 'task');
   assert.strictEqual(col.taskId, 0);
   assert.strictEqual(col.section, 1);
   assert.strictEqual(col.taskName, 2);
@@ -87,7 +87,7 @@ test('mapColumns maps the exact Deepa workbook headers', () => {
   assert.strictEqual(col.mandatory, 4);
   assert.strictEqual(col.photoRequired, 5);
   assert.strictEqual(col.active, 6);
-  assert.strictEqual(col.assignedTo, undefined); // Deepa sheet has no assignment column
+  assert.strictEqual(col.assignedTo, undefined); // MPS sheet has no assignment column
 });
 
 test('mapColumns handles BSC-style and messy headers', () => {
@@ -100,13 +100,13 @@ test('mapColumns handles BSC-style and messy headers', () => {
 });
 
 // -- task normalisation -----------------------------------------
-test('normalizeTasks parses all real Deepa tasks without problems', () => {
+test('normalizeTasks parses all real MPS tasks without problems', () => {
   const rows = [
     ['T001', 'Opening & Security', 'Open the store for customers at 9:30 AM', 'photo', 'Yes', 'Yes', 'Yes'],
     ['T002', 'Opening & Security', 'Check all CCTV cameras are working and recording', 'yesno', 'Yes', 'No', 'Yes'],
     ['T034', 'Closing & Security', 'Lock all shutters and doors and confirm CCTV is recording', 'yesno', 'Yes', 'No', 'Yes']
   ];
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, rows);
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, rows);
   assert.strictEqual(res.problems.length, 0);
   assert.strictEqual(res.tasks.length, 3);
   const t = res.tasks[0];
@@ -126,7 +126,7 @@ test('normalizeTasks reports invalid rows instead of discarding them silently', 
     ['T102', 'Sec', 'Odd type task', 'checkbox-maybe', 'Yes', 'No', 'Yes'], // unknown type ? problem + default
     ['', 'Sec', 'No ID task', 'yesno', 'Yes', 'No', 'Yes']         // missing id ? problem (still usable)
   ];
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, rows);
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, rows);
   assert.strictEqual(res.tasks.length, 3); // T100, odd-type, no-id
   assert.strictEqual(res.problems.length, 3);
   assert.match(res.problems[0].issue, /empty Task_Name/);
@@ -146,15 +146,15 @@ test('normalizeTasks on an unrecognised sheet returns an explanatory problem', (
 
 test('normalizeTasks treats blank Active as active and parses assignment lists', () => {
   const rows = [['T1', 'S', 'T', 'yesno', 'Yes', 'No', ''], ['T2', 'S', 'T2', 'yesno', 'No', 'No', 'No', 'Ramesh, Staff']];
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS.concat('Assigned_To'), rows);
+  const res = C.normalizeTasks(MPS_TASK_HEADERS.concat('Assigned_To'), rows);
   assert.strictEqual(res.tasks[0].active, true);
   assert.deepStrictEqual(res.tasks[1].assignedTo, ['ramesh', 'staff']);
   assert.strictEqual(res.tasks[1].mandatory, false);
 });
 
 // -- users ------------------------------------------------------
-test('normalizeUsers on real Deepa headers defaults role to Staff', () => {
-  const res = C.normalizeUsers(DEEPA_USER_HEADERS, [['Abu Bakker', '9182', 'Yes']]);
+test('normalizeUsers on real MPS headers defaults role to Staff', () => {
+  const res = C.normalizeUsers(MPS_USER_HEADERS, [['Abu Bakker', '9182', 'Yes']]);
   assert.strictEqual(res.problems.length, 0);
   assert.strictEqual(res.users.length, 1);
   assert.strictEqual(res.users[0].role, 'Staff');
@@ -173,12 +173,12 @@ test('normalizeUsers recognises Admin role column when present', () => {
 });
 
 // -- submissions ------------------------------------------------
-test('normalizeSubmissions parses the Deepa submission columns', () => {
+test('normalizeSubmissions parses the MPS submission columns', () => {
   const rows = [[
     '2026-10-20 10:15:00', '2026-10-20', 'Abu Bakker', 'Staff', 'Opening & Security',
     'T001', 'Open the store', 'photo', 'Photo', 'file-abc123', 'OK', '', 'First', ''
   ]];
-  const subs = C.normalizeSubmissions(DEEPA_SUB_HEADERS, rows);
+  const subs = C.normalizeSubmissions(MPS_SUB_HEADERS, rows);
   assert.strictEqual(subs.length, 1);
   assert.strictEqual(subs[0].date, '2026-10-20');
   assert.strictEqual(subs[0].taskId, 'T001');
@@ -187,9 +187,9 @@ test('normalizeSubmissions parses the Deepa submission columns', () => {
 });
 
 test('normalizeSubmissions converts dd/mm/yyyy dates and empty sheets', () => {
-  assert.deepStrictEqual(C.normalizeSubmissions(DEEPA_SUB_HEADERS, []), []);
+  assert.deepStrictEqual(C.normalizeSubmissions(MPS_SUB_HEADERS, []), []);
   const rows = [['2026 10:00', '20/10/2026', 'X', '', '', 'T1', '', '', '', '', '', '', '', '']];
-  const subs = C.normalizeSubmissions(DEEPA_SUB_HEADERS, rows);
+  const subs = C.normalizeSubmissions(MPS_SUB_HEADERS, rows);
   assert.strictEqual(subs[0].date, '2026-10-20');
 });
 
@@ -216,7 +216,7 @@ test('deriveStatus for photo and text', () => {
 
 // -- submission validation --------------------------------------
 function twoTasks() {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, [
     ['T001', 'Opening', 'Open store', 'photo', 'Yes', 'Yes', 'Yes'],
     ['T002', 'Opening', 'Check CCTV', 'yesno', 'Yes', 'No', 'Yes'],
     ['T003', 'Temp', 'Optional note', 'text', 'No', 'No', 'No']
@@ -291,7 +291,7 @@ test('validateEntries: response/remarks length caps', () => {
 
 // -- dashboard maths --------------------------------------------
 function dashFixture() {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, [
     ['T001', 'Opening', 'Open store', 'photo', 'Yes', 'Yes', 'Yes'],
     ['T002', 'Opening', 'Check CCTV', 'yesno', 'Yes', 'No', 'Yes'],
     ['T003', 'Closing', 'Lock shutters', 'yesno', 'Yes', 'No', 'Yes']
@@ -405,7 +405,7 @@ test('computeDashboard: submissions for tasks removed from the sheet are ignored
 
 // -- assignment / grouping --------------------------------------
 test('tasksForUser: no assignment column means everyone sees the task', () => {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, [
     ['T001', 'S', 'A', 'yesno', 'Yes', 'No', 'Yes'],
     ['T002', 'S', 'B', 'yesno', 'Yes', 'No', 'No']  // inactive
   ]);
@@ -415,7 +415,7 @@ test('tasksForUser: no assignment column means everyone sees the task', () => {
 });
 
 test('tasksForUser: honours name/role assignment lists', () => {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS.concat('Assigned_To'), [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS.concat('Assigned_To'), [
     ['T001', 'S', 'A', 'yesno', 'Yes', 'No', 'Yes', 'Ramesh'],
     ['T002', 'S', 'B', 'yesno', 'Yes', 'No', 'Yes', 'Admin'],
     ['T003', 'S', 'C', 'yesno', 'Yes', 'No', 'Yes', '']
@@ -427,7 +427,7 @@ test('tasksForUser: honours name/role assignment lists', () => {
 });
 
 test('tasksForUser: a task with Role = Manager shows only to Manager users (column named "Role")', () => {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS.concat('Role'), [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS.concat('Role'), [
     ['T001', 'S', 'Common task', 'yesno', 'Yes', 'No', 'Yes', ''],
     ['T002', 'S', 'Manager task', 'yesno', 'Yes', 'No', 'Yes', 'Manager'],
     ['T003', 'S', 'HR task', 'yesno', 'Yes', 'No', 'Yes', 'HR'],
@@ -441,8 +441,59 @@ test('tasksForUser: a task with Role = Manager shows only to Manager users (colu
   assert.deepStrictEqual(ids('Owner', 'Admin'), ['T001']);
 });
 
+// -- admin date-range report ------------------------------------
+function reportFixture() {
+  const tasks = C.normalizeTasks(MPS_TASK_HEADERS.concat('Role', 'Frequency'), [
+    ['T001', 'Opening', 'Open shutter', 'yesno', 'Yes', 'No', 'Yes', '', 'Daily'],
+    ['T002', 'Opening', 'Manager cash check', 'yesno', 'Yes', 'No', 'Yes', 'Manager', 'Daily'],
+    ['T003', 'Closing', 'Weekly deep clean', 'photo', 'Yes', 'Yes', 'Yes', '', 'Weekly'],
+    ['T004', 'Closing', 'Old task', 'yesno', 'Yes', 'No', 'No', '', 'Daily']
+  ]).tasks;
+  const subs = C.normalizeSubmissions(MPS_SUB_HEADERS, [
+    ['2026-10-29 09:40:00', '2026-10-29', 'Ravi', 'Staff', 'Opening', 'T001', 'Open shutter', 'yesno', 'yes', '', 'OK', '', 'First', ''],
+    ['2026-10-30 09:41:00', '2026-10-30', 'Ravi', 'Staff', 'Opening', 'T001', 'Open shutter', 'yesno', 'no', '', 'FAIL', 'Lock stuck', 'First', ''],
+    ['2026-10-30 10:05:00', '2026-10-30', 'Priya', 'Manager', 'Opening', 'T002', 'Manager cash check', 'yesno', 'yes', '', 'OK', '', 'First', ''],
+    ['2026-10-30 11:00:00', '2026-10-30', 'Ravi', 'Staff', 'Opening', 'T001', 'Open shutter', 'yesno', 'yes', '', 'OK', 'Fixed', 'Update', 'Lock oiled']
+  ]);
+  return { tasks, subs };
+}
+
+test('computeReport: one entry per day, due tasks only, latest submission wins', () => {
+  const { tasks, subs } = reportFixture();
+  const r = C.computeReport(tasks, subs, '2026-10-29', '2026-10-31', '2026-10-31', null);
+  assert.deepStrictEqual(r.days.map((d) => d.date), ['2026-10-29', '2026-10-30', '2026-10-31']);
+  assert.deepStrictEqual(r.days.map((d) => d.isPast), [true, true, false]);
+  const ids = (d) => d.sections.flatMap((s) => s.tasks.map((t) => t.taskId));
+  // 2026-10-30 is a Friday: the weekly task is due only then; the inactive task never.
+  assert.deepStrictEqual(ids(r.days[0]), ['T001', 'T002']);
+  assert.deepStrictEqual(ids(r.days[1]), ['T001', 'T002', 'T003']);
+  const t1 = r.days[1].sections[0].tasks[0];
+  assert.strictEqual(t1.submitted, true);
+  assert.strictEqual(t1.submittedStatus.status, 'OK', 'the later Update row wins');
+  assert.strictEqual(t1.submittedStatus.staffName, 'Ravi');
+  assert.strictEqual(r.days[2].sections[0].tasks[0].submitted, false);
+  assert.strictEqual(r.staff, '');
+});
+
+test('computeReport: with a staff member it mirrors their own checklist (role-filtered)', () => {
+  const { tasks, subs } = reportFixture();
+  const ravi = C.computeReport(tasks, subs, '2026-10-30', '2026-10-30', '2026-10-31', { name: 'Ravi', role: 'Staff' });
+  assert.deepStrictEqual(ravi.days[0].sections.flatMap((s) => s.tasks.map((t) => t.taskId)), ['T001', 'T003']);
+  assert.strictEqual(ravi.staff, 'Ravi');
+  const priya = C.computeReport(tasks, subs, '2026-10-30', '2026-10-30', '2026-10-31', { name: 'Priya', role: 'Manager' });
+  assert.deepStrictEqual(priya.days[0].sections.flatMap((s) => s.tasks.map((t) => t.taskId)), ['T001', 'T002', 'T003']);
+});
+
+test('computeReport: rejects ranges over 31 days and invalid dates', () => {
+  const { tasks, subs } = reportFixture();
+  assert.strictEqual(C.REPORT_MAX_DAYS, 31);
+  assert.ok(C.computeReport(tasks, subs, '2026-10-01', '2026-10-31', '2026-11-01', null), '31 days is allowed');
+  assert.strictEqual(C.computeReport(tasks, subs, '2026-10-01', '2026-11-01', '2026-11-02', null), null);
+  assert.strictEqual(C.computeReport(tasks, subs, 'junk', '2026-10-31', '2026-11-01', null), null);
+});
+
 test('sectionsFor groups tasks in first-seen order', () => {
-  const res = C.normalizeTasks(DEEPA_TASK_HEADERS, [
+  const res = C.normalizeTasks(MPS_TASK_HEADERS, [
     ['T001', 'Opening', 'A', 'yesno', 'Yes', 'No', 'Yes'],
     ['T002', 'Closing', 'B', 'yesno', 'Yes', 'No', 'Yes'],
     ['T003', 'Opening', 'C', 'yesno', 'Yes', 'No', 'Yes']
@@ -514,7 +565,7 @@ test('frequency: the Frequency column is read and an unknown value is reported',
   assert.deepStrictEqual(f, { T001: 'daily', T002: 'weekly', T003: 'monthly', T004: 'daily', T005: 'daily' });
   assert.ok(res.problems.some(p => /T005/.test(p.issue) && /Frequency/.test(p.issue)));
   // a sheet without the column still works: everything is daily
-  const old = C.normalizeTasks(DEEPA_TASK_HEADERS, [['T1', 'S', 'A task', 'yesno', 'Yes', 'No', 'Yes']]);
+  const old = C.normalizeTasks(MPS_TASK_HEADERS, [['T1', 'S', 'A task', 'yesno', 'Yes', 'No', 'Yes']]);
   assert.strictEqual(old.tasks[0].frequency, 'daily');
   assert.strictEqual(old.problems.length, 0);
 });
@@ -647,7 +698,7 @@ test('listPhotos expands a multi-photo row and lists a repeated photo once', () 
 });
 
 test('dashboard detail rows carry photoCount next to the raw photo lists', () => {
-  const tasks = C.normalizeTasks(DEEPA_TASK_HEADERS, [
+  const tasks = C.normalizeTasks(MPS_TASK_HEADERS, [
     ['T001', 'Opening', 'Open store', 'photo', 'Yes', 'Yes', 'Yes']
   ]).tasks;
   const subs = [{ date: '2026-10-22', taskId: 'T001', staffName: 'Abu', status: 'OK', response: 'Photo',
@@ -777,4 +828,33 @@ test('cleanPhotoTime accepts a single-digit hour (padded) and rejects non-times'
   assert.strictEqual(C.cleanPhotoTime('2026-10-26', now), '', 'date-only');
   assert.strictEqual(C.cleanPhotoTime('', now), '', 'empty');
   assert.strictEqual(C.cleanPhotoTime('1899-12-30 05:53:28', now), '', '1899 out of window');
+});
+
+// -- date cells: Sheets returns a date-only cell as MIDNIGHT in the sheet's
+//    own time zone. With the sheet set to India time that instant is 18:30 UTC
+//    the day before; reading it with UTC getters filed every submission one day
+//    early ("yesterday" showed today's work).
+test('normDateCell: a Sheets date cell gives the right day for an India-time sheet', () => {
+  const midnight = (tzHours) => new Date(Date.UTC(2026, 11, 6) - tzHours * 3600000);
+  assert.strictEqual(C.normDateCell(midnight(5.5)), '2026-12-06', 'IST sheet');
+  assert.strictEqual(C.normDateCell(midnight(0)), '2026-12-06', 'GMT sheet');
+  assert.strictEqual(C.normDateCell(midnight(-8)), '2026-12-06', 'US sheet');
+  assert.strictEqual(C.normDateCell(midnight(10)), '2026-12-06', 'UTC+10 sheet');
+  assert.strictEqual(C.normDateCell(new Date(NaN)), '');
+});
+
+test('normalizeSubmissions: the server Timestamp decides the day; a Date-cell row lands on the right day', () => {
+  const istMidnight = new Date(Date.UTC(2026, 11, 6) - 5.5 * 3600000);
+  const subs = C.normalizeSubmissions(MPS_SUB_HEADERS, [
+    ['2026-12-06 10:58:23', istMidnight, 'Ravi', 'Staff', 'S', 'T001', 'Task', 'yesno', 'yes', '', 'OK', '', 'First', ''],
+    ['', istMidnight, 'Ravi', 'Staff', 'S', 'T002', 'Task', 'yesno', 'yes', '', 'OK', '', 'First', ''],
+    ['2026-12-07 09:00:00', '2026-12-07', 'Ravi', 'Staff', 'S', 'T003', 'Task', 'yesno', 'yes', '', 'OK', '', 'First', '']
+  ]);
+  assert.deepStrictEqual(subs.map((s) => s.date), ['2026-12-06', '2026-12-06', '2026-12-07']);
+  // ...so today's dashboard counts today's work, and yesterday does not show it.
+  const tasks = C.normalizeTasks(MPS_TASK_HEADERS, [
+    ['T001', 'S', 'A', 'yesno', 'Yes', 'No', 'Yes'], ['T002', 'S', 'B', 'yesno', 'Yes', 'No', 'Yes']
+  ]).tasks;
+  assert.strictEqual(C.computeDashboard(tasks, subs, '2026-12-06', '2026-12-06', '2026-12-07').headline.submitted, 2);
+  assert.strictEqual(C.computeDashboard(tasks, subs, '2026-12-05', '2026-12-05', '2026-12-07').headline.submitted, 0);
 });

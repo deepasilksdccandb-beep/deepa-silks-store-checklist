@@ -5,7 +5,7 @@
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │  Browser (GitHub Pages, static files — no server of our own)        │
-│  index.html  checklist.html  dashboard.html  admin.html             │
+│  index.html  checklist.html  admin.html                             │
 │  js/config.js(endpoint)  auth.js(token)  api.js  dates.js  xlsx.js  │
 └───────────────┬──────────────────────────────────────────────────────┘
                 │ HTTPS  GET (?action=…)  /  POST (JSON body)

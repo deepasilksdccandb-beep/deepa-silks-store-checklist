@@ -273,6 +273,19 @@ table.data tr.clickable:hover td { background: var(--gold-pale); }
 .score-fill.r { background: var(--red); }
 .score-pct { font-size: 11px; font-weight: 700; width: 36px; text-align: right; }
 
+/* optional action button inside a toast (e.g. "Undo"). pointer-events stay
+   off until the toast is shown, so a hidden toast can never swallow taps. */
+#toast .toast-act {
+  pointer-events: none;
+  margin-left: 14px; padding: 4px 10px;
+  border-radius: 6px; border: 1px solid var(--gold-light);
+  background: transparent; color: var(--gold-light);
+  font-size: 12px; font-weight: 700;
+}
+#toast.show .toast-act { pointer-events: auto; }
+#toast .toast-act:hover { text-decoration: underline; }
+#toast .toast-act:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 1px; }
+
 /* ── Deepa tagline "தீப வணக்கம்" ─────────────────────────────
    Shown under the logo on the login page, on the "Submitted" screen
    and in the top bar. Tamil needs a Tamil-capable font; Noto Serif

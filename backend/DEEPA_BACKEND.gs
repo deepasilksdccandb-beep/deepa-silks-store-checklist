@@ -55,6 +55,7 @@ function doGet(e) {
       case 'me':           result = actionMe(p);            break;
       case 'getChecklist': result = actionGetChecklist(p);  break;
       case 'getDashboard': result = actionGetDashboard(p);  break;
+      case 'getReport':    result = actionGetReport(p);     break;
       case 'getTasks':     result = actionGetTasks(p);      break;
       case 'getUsers':     result = actionGetUsers(p);      break;
       case 'getSettings':  result = actionGetSettings(p);   break;
@@ -268,10 +269,15 @@ function actionLogin(p) {
 
     var users = loadUsers_(60);
     var match = null;
+    // Read the salt ONCE: it used to be read for every user in the list — one
+    // Script Properties call each, all while holding the script lock — which
+    // made logins slow and could show "The server is busy" when many staff
+    // log in at the start of a shift.
+    var salt = pinSalt();
     for (var i = 0; i < users.length; i++) {
       var u = users[i];
       if (!u.pin) continue;
-      if (DeepaCore.verifyPin(u.pin, pin, pinSalt())) { match = u; break; }
+      if (DeepaCore.verifyPin(u.pin, pin, salt)) { match = u; break; }
     }
     if (!match || !match.active) {
       rl.fails++; g.fails++;
@@ -358,11 +364,12 @@ function actionAddUser(p, sess) {
     if (users.some(function (u) { return u.name.toLowerCase() === name.toLowerCase(); })) {
       return { ok: false, error: 'A staff member with that name already exists.', code: 'VALIDATION' };
     }
-    if (users.some(function (u) { return u.pin && DeepaCore.verifyPin(u.pin, pin, pinSalt()); })) {
+    var salt = pinSalt();
+    if (users.some(function (u) { return u.pin && DeepaCore.verifyPin(u.pin, pin, salt); })) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
     ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active']);
-    sheet_('Users').appendRow([name, DeepaCore.hashPin(pin, pinSalt()), role, active]);
+    sheet_('Users').appendRow([name, DeepaCore.hashPin(pin, salt), role, active]);
     invalidate_('Users');
     return { ok: true, message: 'Staff member added.' };
   });
@@ -390,7 +397,8 @@ function actionUpdateUser(p, sess) {
         return { ok: false, error: 'This is the last active admin — promote another admin first.', code: 'VALIDATION' };
       }
     }
-    if (newPin && users.some(function (u) { return u.name !== name && u.pin && DeepaCore.verifyPin(u.pin, newPin, pinSalt()); })) {
+    var salt = pinSalt();
+    if (newPin && users.some(function (u) { return u.name !== name && u.pin && DeepaCore.verifyPin(u.pin, newPin, salt); })) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
 
@@ -402,7 +410,7 @@ function actionUpdateUser(p, sess) {
     col = DeepaCore.mapColumns(m.headers, 'user');
     for (var i = 0; i < m.rows.length; i++) {
       if (DeepaCore.str(m.rows[i][col.name]) !== name) continue;
-      if (newPin) sheet.getRange(i + 2, col.pin + 1).setValue(DeepaCore.hashPin(newPin, pinSalt()));
+      if (newPin) sheet.getRange(i + 2, col.pin + 1).setValue(DeepaCore.hashPin(newPin, salt));
       if (p.role !== undefined && col.role !== undefined) {
         sheet.getRange(i + 2, col.role + 1).setValue(DeepaCore.cleanText(p.role, 40) || 'Staff');
       }
@@ -436,10 +444,24 @@ function loadSettings_(ttl) {
     if (col.key === undefined || col.value === undefined) return out;
     rows.forEach(function (r) {
       var k = DeepaCore.str(r[col.key]);
-      if (k) out[k] = DeepaCore.str(r[col.value]);
+      if (k) out[k] = settingText_(r[col.value]);
     });
     return out;
   });
+}
+// Sheets turns "09:30" typed in the Settings tab into a time value, which used
+// to read back as "Sat Dec 30 1899 09:30:00 GMT+0553 …" (the Admin page then
+// showed an empty Opening / Closing time, and saving wiped it). Format such a
+// cell in the spreadsheet's own time zone: a time → "HH:mm", a date →
+// "yyyy-MM-dd". Text and numbers are returned as they are.
+function settingText_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    var tz = ss_().getSpreadsheetTimeZone() || DeepaCore.IST_TZ;
+    return v.getFullYear() < 1900
+      ? Utilities.formatDate(v, tz, 'HH:mm')
+      : Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+  }
+  return DeepaCore.str(v);
 }
 function actionUpdateSettings(p, sess) {
   var updates = p.settings || {};
@@ -962,6 +984,35 @@ function actionGetPhotos(p) {
   var section = DeepaCore.str(p.section);
   var res = DeepaCore.listPhotos(subs, dateFrom, dateTo, 200, section);
   return { ok: true, dateFrom: dateFrom, dateTo: dateTo, section: section, total: res.total, truncated: res.truncated, photos: res.photos };
+}
+
+// ── admin date-range PDF report ────────────────────────────────
+// Admin only. dateFrom/dateTo (YYYY-MM-DD, at most 31 days) + optional
+// `staff` (a Users-sheet name). With a staff name the report holds exactly
+// what that person's own checklist showed each day; without one, every
+// active task due each day. The PDF itself is drawn in the browser.
+function actionGetReport(p) {
+  var auth = requireSession_(p, true);
+  if (auth.error) return { ok: false, error: auth.error, code: auth.code };
+  var today = todayIst_();
+  var dateTo = DeepaCore.normDateCell(p.dateTo) || today;
+  var dateFrom = DeepaCore.normDateCell(p.dateFrom) || dateTo;
+  if (dateFrom > dateTo) { var tmp = dateFrom; dateFrom = dateTo; dateTo = tmp; }
+  var user = null;
+  var staffName = DeepaCore.str(p.staff);
+  if (staffName) {
+    var u = loadUsers_(60).find(function (x) { return x.name === staffName; });
+    if (!u) return { ok: false, error: 'Staff member "' + staffName + '" not found.', code: 'VALIDATION' };
+    user = { name: u.name, role: u.role };
+  }
+  var taskRes = loadTasks_(120);
+  var m = readMatrix_('Submissions');
+  var subs = DeepaCore.normalizeSubmissions(m.headers, m.rows).filter(function (s) {
+    return s.date && s.date >= dateFrom && s.date <= dateTo;
+  });
+  var rep = DeepaCore.computeReport(taskRes.tasks, subs, dateFrom, dateTo, today, user);
+  if (!rep) return { ok: false, error: 'Choose a date range of up to ' + DeepaCore.REPORT_MAX_DAYS + ' days.', code: 'VALIDATION' };
+  return { ok: true, report: rep };
 }
 
 // ── dashboard ──────────────────────────────────────────────────

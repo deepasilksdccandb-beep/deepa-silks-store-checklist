@@ -139,9 +139,16 @@ var DeepaCore = (function () {
   }
   function normDateCell(v) {
     if (v instanceof Date) {
-      // Sheets may hand back Date objects already interpreted in the
-      // script's timezone; format them consistently.
-      return v.getUTCFullYear() + '-' + pad2(v.getUTCMonth() + 1) + '-' + pad2(v.getUTCDate());
+      // A date-only cell comes back as MIDNIGHT in the spreadsheet's own time
+      // zone. Reading that instant with the UTC getters filed every row one day
+      // EARLY when the sheet is set to India time (midnight IST = 18:30 UTC the
+      // day before), so the dashboard showed the next day's work under the
+      // previous day. Rounding to the nearest calendar day (+12 h) gives the
+      // right date for any sheet time zone from UTC-11 to UTC+12.
+      var t = v.getTime();
+      if (isNaN(t)) return '';
+      var d = new Date(t + 12 * 3600000);
+      return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
     }
     var s = str(v);
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
@@ -301,9 +308,9 @@ var DeepaCore = (function () {
     } catch (e) { return s; }
   };
 
-  // Deepa: ONLY Role = "Admin" opens the Dashboard / Admin page. Every other
-  // role (Manager, HR, Staff, …) is a normal checklist user; a role still
-  // decides which tasks a user sees through Checklist_Config's role column.
+  // ONLY Role = "Admin" opens the Dashboard / Admin page. Every other role
+  // (Manager, HR, Staff, …) is a normal checklist user; a role still decides
+  // which tasks a user sees through Checklist_Config's Role column.
   var ADMIN_ROLES = ['admin'];
 
   function hashPin(pin, salt) {
@@ -475,7 +482,13 @@ var DeepaCore = (function () {
       var raw = rows[r];
       if (!raw || raw.every(function (c) { return str(c) === ''; })) continue;
       var ts = col.timestamp !== undefined ? cellToIstString(raw[col.timestamp]) : '';
-      var date = col.date !== undefined ? normDateCell(raw[col.date]) : '';
+      // The server writes Timestamp (IST wall clock, kept as text) and Date
+      // together, so the Timestamp's day is the trustworthy one. A Date cell
+      // that Sheets turned into a Date object is only used when there is no
+      // readable Timestamp (see normDateCell for why it can be a day off).
+      var tsDay = /^\d{4}-\d{2}-\d{2}[ T]\d/.test(ts) ? ts.slice(0, 10) : '';
+      var rawDate = col.date !== undefined ? raw[col.date] : '';
+      var date = (rawDate instanceof Date && tsDay) ? tsDay : normDateCell(rawDate);
       if (!date && ts.length >= 10) date = normDateCell(ts.slice(0, 10));
       subs.push({
         row: r + 2,
@@ -824,6 +837,62 @@ var DeepaCore = (function () {
     };
   }
 
+  // ── admin date-range report (PDF) ────────────────────────────
+  // One entry per IST day in [dateFrom, dateTo] (at most REPORT_MAX_DAYS).
+  // Each day lists the tasks due that day — every active task, or, when
+  // `user` {name, role} is given, exactly the tasks on that person's own
+  // checklist (tasksForUser) — with that day's latest submission by anyone.
+  // The task shape is the one getChecklist returns, so the staff PDF builder
+  // can be reused as-is. Returns null for an invalid or too-long range.
+  var REPORT_MAX_DAYS = 31;
+  function computeReport(tasks, subs, dateFrom, dateTo, today, user) {
+    var days = dayRange(dateFrom, dateTo, REPORT_MAX_DAYS + 1);
+    if (!days.length || days.length > REPORT_MAX_DAYS) return null;
+    var latest = {};
+    (subs || []).forEach(function (s) {
+      if (s.date && s.taskId) latest[s.date + '__' + s.taskId] = s;   // last row wins
+    });
+    var out = days.map(function (d) {
+      var due = user
+        ? tasksForUser(tasks, user.name, user.role, d)
+        : tasks.filter(function (t) { return t.active && isDueOn(t, d); });
+      var sections = sectionsFor(due).map(function (sec) {
+        return {
+          section: sec.section,
+          tasks: sec.tasks.map(function (t) {
+            var sub = latest[d + '__' + t.taskId] || null;
+            return {
+              taskId: t.taskId,
+              taskName: t.taskName,
+              type: t.type,
+              mandatory: t.mandatory,
+              photoRequired: t.photoRequired,
+              submitted: !!sub,
+              submittedStatus: sub ? {
+                response: sub.response,
+                status: sub.status,
+                staffName: sub.staffName,
+                timestamp: sub.timestamp,
+                remarks: sub.remarks,
+                photoRef: sub.photoRef,
+                photoTime: sub.photoTime,
+                sequence: sub.sequence
+              } : null
+            };
+          })
+        };
+      });
+      return { date: d, isPast: !!(today && d < today), sections: sections };
+    });
+    return {
+      dateFrom: days[0],
+      dateTo: days[days.length - 1],
+      staff: user ? user.name : '',
+      role: user ? user.role : '',
+      days: out
+    };
+  }
+
   // Which tasks are assigned to a given staff member.
   // Missing/empty assignment ⇒ visible to everyone (single-store default).
   // Optional 4th argument: an IST day. When given, tasks that are not due on
@@ -951,6 +1020,8 @@ var DeepaCore = (function () {
     deriveStatus: deriveStatus,
     validateEntries: validateEntries,
     computeDashboard: computeDashboard,
+    computeReport: computeReport,
+    REPORT_MAX_DAYS: REPORT_MAX_DAYS,
     listPhotos: listPhotos,
     cleanPhotoTime: cleanPhotoTime,
     parsePhotoRefs: parsePhotoRefs,

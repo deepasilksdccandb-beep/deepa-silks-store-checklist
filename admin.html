@@ -2,220 +2,557 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Admin — Deepa Silks Checklist</title>
 <meta name="theme-color" content="#B5122A"/>
 <link rel="icon" type="image/png" href="images/deepa-logo.png"/>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Noto+Serif+Tamil:wght@500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/theme.css"/>
-<style>
-  .panel { display: none; padding: 16px; max-width: 980px; margin: 0 auto; padding-bottom: 60px; }
-  .panel.active { display: block; }
-  .panel-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; gap: 10px; flex-wrap: wrap; }
-  .ph-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-  .ph-filter label { font-size: 12px; font-weight: 700; color: var(--ink-60); display: flex; align-items: center; gap: 6px; }
-  .ph-filter input[type=date] { padding: 7px 8px; border: 1.5px solid var(--border); border-radius: var(--r-sm); background: var(--paper); font-size: 13px; }
-  .ph-info { font-size: 12px; color: var(--ink-60); margin-bottom: 10px; }
-  .ph-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-  .ph-chip {
-    padding: 6px 13px; border-radius: 16px; font-size: 11.5px; font-weight: 700;
-    background: var(--paper); color: var(--ink-60); border: 1.5px solid var(--border-strong);
-    transition: background .12s;
-  }
-  .ph-chip.on { background: var(--maroon-l); color: var(--maroon); border-color: var(--maroon); }
-  .ph-sec-head {
-    grid-column: 1 / -1;
-    font-family: var(--font-head); font-size: 15.5px; color: var(--maroon);
-    margin-top: 8px; padding-bottom: 5px; border-bottom: 1.5px solid var(--border);
-    display: flex; align-items: center; gap: 8px;
-  }
-  .ph-sec-n { font-family: var(--font-body); font-size: 10.5px; font-weight: 700; background: var(--ink-10); color: var(--ink-60); border-radius: 10px; padding: 1px 8px; }
-  .ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-  .ph-card { background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--r); padding: 10px; }
-  .ph-card .ph-date { font-size: 11px; font-weight: 700; color: var(--maroon); }
-  .ph-card .ph-task { font-size: 13px; font-weight: 700; margin: 3px 0; }
-  .ph-card .ph-meta { font-size: 11px; color: var(--ink-60); margin-bottom: 5px; }
-  .ph-card .ph-badge { margin: 6px 0 8px; }
-  .ph-card .ph-view { width: 100%; min-height: 90px; display: flex; align-items: center; justify-content: center; background: var(--ivory); border-radius: var(--r-sm); font-size: 12px; font-weight: 700; color: var(--maroon); cursor: pointer; text-align: center; }
-  .ph-card .ph-view img { width: 100%; border-radius: var(--r-sm); display: block; }
-  .panel-head h2 { font-family: var(--font-head); font-size: 19px; color: var(--maroon); }
-  .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-  .search-inp { flex: 1; min-width: 170px; padding: 9px 12px; border-radius: var(--r-sm); border: 1.5px solid var(--border-strong); font-size: 13px; background: var(--paper); }
-  .filter-sel { padding: 9px 10px; border-radius: var(--r-sm); border: 1.5px solid var(--border-strong); font-size: 12.5px; background: var(--paper); }
-  .tid { font-size: 10.5px; font-weight: 700; color: var(--ink-60); font-family: monospace; }
-  .inactive-row td { opacity: .45; }
-  .active-toggle { width: 38px; height: 21px; border-radius: 11px; cursor: pointer; position: relative; transition: background .2s; border: 0; }
-  .active-toggle.on { background: var(--green); }
-  .active-toggle.off { background: var(--ink-30); }
-  .active-toggle::after { content: ''; position: absolute; top: 2.5px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s; }
-  .active-toggle.on::after { left: 19px; }
-  .active-toggle.off::after { left: 3px; }
-  .user-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .user-card { background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--r); padding: 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
-  .u-avatar {
-    width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
-    background: var(--maroon); color: #FFF8E7; border: 1.5px solid var(--gold-dark);
-    font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-  }
-  .u-info { flex: 1; min-width: 0; }
-  .u-name { font-size: 14px; font-weight: 700; }
-  .u-meta { font-size: 10.5px; margin-top: 3px; color: var(--ink-60); }
-  .u-actions { display: flex; flex-direction: column; gap: 5px; }
-  .setting-card { background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--r); padding: 16px; box-shadow: var(--shadow); }
-  .setting-card h3 { font-size: 13.5px; font-weight: 700; color: var(--maroon); margin-bottom: 12px; }
-  .map-problems { background: var(--amber-l); border: 1.5px solid var(--amber); border-radius: var(--r-sm); padding: 10px 12px; font-size: 12px; color: var(--amber); margin-bottom: 12px; }
-  .map-problems li { margin-left: 16px; margin-top: 3px; }
+<link rel="stylesheet" href="css/admin.css?v=3"/>
+<style id="adm-dash-css">
+/* ════════════════════════════════════════════════════════════════
+   OVERVIEW dashboard  (everything scoped under #panel-overview)
+   ════════════════════════════════════════════════════════════════ */
+#panel-overview .ov-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#panel-overview .ov-nav input[type='date'] {
+  padding: 7px 10px; min-height: 34px; font-size: 12.5px;
+  background: var(--paper); border: 1.5px solid var(--border-strong); border-radius: var(--r-sm);
+}
+#panel-overview .ov-card {
+  background: var(--paper); border: 1.5px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); padding: 16px 18px;
+}
+#panel-overview .ov-ct {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  font-family: var(--font-head); font-size: 15px; font-weight: 600; color: var(--maroon);
+}
+#panel-overview .ov-ct span:not(.ov-badge) { margin-left: auto; font-family: var(--font-body); font-size: 11px; font-weight: 500; color: var(--ink-60); }
+#panel-overview .ov-badge { background: var(--red); color: #fff; font: 700 11px var(--font-body); padding: 2px 8px; border-radius: 10px; }
+
+/* Deepa tagline under "Admin Panel" in the sidebar */
+.adm-tagline { font-size: 12.5px; color: var(--maroon); margin: 1px 0 2px; }
+
+/* hero band */
+#panel-overview .ov-hero {
+  position: relative; overflow: hidden; color: #FFF8E7;
+  display: grid; grid-template-columns: auto minmax(180px, 1fr) minmax(300px, 1.2fr);
+  align-items: center; gap: 26px; padding: 24px 28px; margin-bottom: 16px;
+  background: radial-gradient(120% 140% at 0% 0%, var(--maroon) 0%, var(--maroon-dark) 55%, var(--maroon-deep) 100%);
+  border-radius: 20px; border-bottom: 4px solid var(--gold);
+  box-shadow: 0 8px 24px rgba(92, 8, 20, .25);
+}
+#panel-overview .ov-hero::after {
+  content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+  border: 30px solid rgba(252, 244, 225, .09); pointer-events: none;
+}
+#panel-overview .ov-ring { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+.ring { transform: rotate(-90deg); display: block; }
+.ring .rg { fill: none; stroke-linecap: butt; }
+.ring .rg-track { stroke: rgba(255, 255, 255, .14); }
+.ring .rg-d { stroke: #6FD08C; } .ring .rg-f { stroke: #FF8A80; }
+.ring .rg-m { stroke: #FFB74D; } .ring .rg-o { stroke: var(--gold-light); }
+.ring-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.ring-c b { font-family: var(--font-head); font-size: 34px; font-weight: 700; }
+.ring-c b small { font-size: 16px; margin-left: 1px; }
+.ring-c em { font-style: normal; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-light); margin-top: 5px; }
+#panel-overview .ov-eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-light); font-weight: 700; }
+#panel-overview .ov-verdict { font-family: var(--font-head); font-size: 25px; line-height: 1.2; margin: 6px 0 4px; }
+#panel-overview .ov-hint { font-size: 13px; opacity: .85; }
+#panel-overview .ov-staff { display: inline-block; margin-top: 12px; font-size: 11.5px; padding: 4px 11px; border-radius: 12px; background: rgba(255, 255, 255, .12); }
+#panel-overview .ov-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; position: relative; z-index: 1; }
+#panel-overview .kpi {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left;
+  padding: 12px 14px; border-radius: 14px; color: #FFF8E7;
+  background: rgba(255, 255, 255, .09); border: 1.5px solid rgba(255, 255, 255, .15);
+  transition: background .15s, transform .15s;
+}
+#panel-overview .kpi:hover { background: rgba(255, 255, 255, .17); transform: translateY(-2px); }
+#panel-overview .kpi.on { background: #FFF8E7; color: var(--maroon-deep); border-color: var(--gold-light); }
+#panel-overview .kpi-n { font-family: var(--font-head); font-size: 30px; font-weight: 700; line-height: 1; }
+#panel-overview .kpi-l { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .9; }
+#panel-overview .kpi::before { content: ''; width: 26px; height: 4px; border-radius: 3px; background: var(--gold-light); }
+#panel-overview .k-done::before { background: #6FD08C; } #panel-overview .k-failed::before { background: #FF8A80; }
+#panel-overview .k-missed::before { background: #FFB74D; }
+
+/* week chart + sections */
+#panel-overview .ov-row { align-items: start; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+#panel-overview .ov-card:empty { display: none; }
+#panel-overview .wk-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+#panel-overview .wk {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 8px;
+  background: transparent; border: 1.5px solid transparent; border-radius: 12px; min-width: 0;
+  transition: background .15s;
+}
+#panel-overview .wk:hover { background: var(--ivory); }
+#panel-overview .wk.on { background: var(--maroon-l); border-color: var(--maroon); }
+#panel-overview .wk-p { font-size: 12px; font-weight: 700; color: var(--ink); }
+#panel-overview .wk-track {
+  position: relative; width: 70%; max-width: 38px; height: 110px; border-radius: 10px;
+  background: var(--ivory); overflow: hidden; display: flex; align-items: flex-end;
+}
+#panel-overview .wk-track i { display: block; width: 100%; border-radius: 10px 10px 0 0; background: var(--gold); transition: height .4s; }
+#panel-overview .wk-ok .wk-track i { background: linear-gradient(180deg, #3FA566, var(--green)); }
+#panel-overview .wk-bad .wk-track i { background: linear-gradient(180deg, #E0663F, var(--red)); }
+#panel-overview .wk-wait .wk-track i { background: linear-gradient(180deg, #F2C46B, var(--amber)); }   /* Deepa: amber = still in progress */
+#panel-overview .wk-d { font-size: 12px; font-weight: 700; color: var(--maroon); }
+#panel-overview .wk-s { font-size: 10.5px; color: var(--ink-60); margin-top: -3px; }
+#panel-overview .wk-n { font-size: 10.5px; font-weight: 700; color: var(--ink-60); text-align: center; line-height: 1.2; }
+#panel-overview .wk-ok .wk-n { color: var(--green); } #panel-overview .wk-bad .wk-n { color: var(--red); }
+#panel-overview .wk-wait .wk-n { color: var(--amber); }
+
+#panel-overview .sb { margin-bottom: 11px; }
+#panel-overview .sb:last-child { margin-bottom: 0; }
+#panel-overview .sb-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 5px; }
+#panel-overview .sb-n { font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel-overview .sb-v { color: var(--ink-60); font-weight: 700; }
+#panel-overview .bar { display: flex; height: 9px; border-radius: 6px; background: var(--ivory); overflow: hidden; }
+#panel-overview .bar.sm { width: 120px; height: 7px; flex-shrink: 0; }
+#panel-overview .bar i { display: block; height: 100%; }
+#panel-overview .b-d { background: var(--green); } #panel-overview .b-f { background: var(--red); }
+
+/* needs attention */
+#panel-overview .ov-attn { margin-bottom: 18px; border-left: 5px solid var(--red); }
+#panel-overview .at-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+#panel-overview .at-row:first-of-type { border-top: 0; }
+#panel-overview .at-main { flex: 1 1 220px; min-width: 0; }
+#panel-overview .at-more { margin-top: 8px; background: transparent; color: var(--maroon); font-weight: 700; font-size: 12.5px; padding: 6px 0; }
+#panel-overview .at-more:hover { text-decoration: underline; }
+
+/* controls */
+#panel-overview .ov-ctl { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+#panel-overview .ov-ctl .search-inp { flex: 1 1 200px; max-width: 340px; }
+
+/* status chips + who */
+#panel-overview .st {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; white-space: nowrap;
+  padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700;
+}
+#panel-overview .st::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#panel-overview .st-done { background: var(--green-l); color: var(--green); }
+#panel-overview .st-failed { background: var(--red-l); color: var(--red); }
+#panel-overview .st-missed { background: #FDE3C3; color: #8A4B00; }
+#panel-overview .st-open { background: var(--gold-pale); color: var(--amber); }
+#panel-overview .whos { display: flex; flex-wrap: wrap; gap: 5px; }
+#panel-overview .who { padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; background: var(--ivory); color: var(--ink-60); border: 1px solid var(--border); }
+#panel-overview .who.did { background: var(--green-l); color: var(--green); border-color: transparent; }
+#panel-overview .who.none { background: var(--red-l); color: var(--red); border-color: transparent; }
+#panel-overview .pt-name { font-weight: 700; font-size: 13.5px; color: var(--ink); line-height: 1.3; }
+#panel-overview .pt-sec { font-size: 11.5px; color: var(--ink-60); margin-top: 1px; }
+#panel-overview .by { font-size: 11.5px; color: var(--ink-60); margin-top: 3px; }
+#panel-overview .by.miss { color: #8A4B00; font-weight: 700; } #panel-overview .by.wait { color: var(--amber); }
+#panel-overview .rmk { margin-top: 5px; padding: 5px 9px; font-size: 12px; background: var(--gold-pale); border-radius: 8px; color: var(--ink); }
+
+/* person cards */
+#panel-overview .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; align-items: start; }
+#panel-overview .pc {
+  background: var(--paper); border: 1.5px solid var(--border); border-left-width: 5px; border-radius: 16px;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+#panel-overview .pc.t-ok { border-left-color: var(--green); } #panel-overview .pc.t-bad { border-left-color: var(--red); }
+#panel-overview .pc.t-miss { border-left-color: #E08A1E; } #panel-overview .pc.t-wait { border-left-color: var(--gold); }
+#panel-overview .pc.t-none { border-left-color: var(--border-strong); }
+#panel-overview .pc.warn { border-left-color: var(--red); margin-bottom: 14px; }
+#panel-overview .pc > summary {
+  list-style: none; cursor: pointer; padding: 14px 16px;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center;
+}
+#panel-overview .pc > summary::-webkit-details-marker { display: none; }
+#panel-overview .pc > summary:hover { background: var(--cream); }
+#panel-overview .pc .u-avatar { width: 46px; height: 46px; font-size: 18px; border-radius: 14px; font-family: var(--font-head); }
+#panel-overview .u-avatar.av1 { background: #8A5A00; } #panel-overview .u-avatar.av2 { background: var(--green); }
+#panel-overview .u-avatar.av3 { background: #5B2A6E; } #panel-overview .u-avatar.av4 { background: #1F5A7A; }
+#panel-overview .u-avatar.av5 { background: #7A3B14; }
+#panel-overview .pc-who { display: flex; flex-direction: column; min-width: 0; }
+#panel-overview .pc-name { font-family: var(--font-head); font-size: 17px; font-weight: 600; color: var(--maroon); line-height: 1.2; }
+#panel-overview .pc-sub { font-size: 11.5px; color: var(--ink-60); }
+#panel-overview .pc-count { font-size: 12px; color: var(--ink-60); margin-top: 3px; }
+#panel-overview .pc-count b { color: var(--ink); }
+#panel-overview .pc-ring { position: relative; width: 52px; height: 52px; }
+#panel-overview .pc-ring .rg-track { stroke: var(--ivory); }
+#panel-overview .pc-ring .rg-d { stroke: var(--green); } #panel-overview .pc-ring .rg-f { stroke: var(--red); }
+#panel-overview .pc-ring .ring-c b { font-family: var(--font-body); font-size: 12px; color: var(--ink); }
+#panel-overview .pc-flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+#panel-overview .pc-top { padding: 14px 16px 4px; }
+#panel-overview .pc-none { padding: 4px 16px 16px; font-size: 12.5px; color: var(--ink-60); }
+#panel-overview .pt { list-style: none; border-top: 1px solid var(--border); }
+#panel-overview .pt-row { display: flex; align-items: flex-start; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--border); }
+#panel-overview .pt-row:last-child { border-bottom: 0; }
+#panel-overview .pt-row .st { margin-top: 1px; min-width: 66px; justify-content: center; }
+#panel-overview .pt-main { min-width: 0; flex: 1; }
+
+/* task view */
+#panel-overview .sc { background: var(--paper); border: 1.5px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; }
+#panel-overview .sc-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: linear-gradient(90deg, var(--gold-pale), var(--paper)); border-bottom: 1.5px solid var(--border); }
+#panel-overview .sc-name { font-family: var(--font-head); font-weight: 600; font-size: 16px; color: var(--maroon); flex: 1; min-width: 0; }
+#panel-overview .sc-n { font-size: 12px; color: var(--ink-60); font-weight: 700; }
+#panel-overview .tk-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--border); }
+#panel-overview .tk-row:last-child { border-bottom: 0; }
+#panel-overview .tk-row .st { min-width: 66px; justify-content: center; margin-top: 1px; }
+#panel-overview .tk-main { flex: 1 1 0; min-width: 0; }
+#panel-overview .tk-who { flex: 0 1 300px; min-width: 0; }
+
+/* photos */
+#panel-overview .ph-ths { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+#panel-overview .ov-th {
+  width: 58px; height: 58px; border-radius: 10px; flex-shrink: 0; overflow: hidden; position: relative;
+  background: var(--ivory) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A227' stroke-width='1.6'%3E%3Crect x='3' y='6' width='18' height='13' rx='2'/%3E%3Ccircle cx='12' cy='12.5' r='3.2'/%3E%3Cpath d='M8 6l1.5-2h5L16 6'/%3E%3C/svg%3E") center/26px no-repeat;
+  border: 1.5px solid var(--border-strong); font-size: 11px; font-weight: 700; color: var(--red);
+}
+#panel-overview .ov-th.ld { animation: ovPulse 1s infinite alternate; }
+#panel-overview .ov-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#panel-overview .ov-th:hover { border-color: var(--maroon); }
+#panel-overview .ov-th.big { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 12px 12px 0 0; border-width: 0 0 1.5px; }
+@keyframes ovPulse { from { opacity: .55; } to { opacity: 1; } }
+#panel-overview .ph-count { font-size: 12.5px; font-weight: 700; color: var(--ink-60); margin-bottom: 10px; }
+#panel-overview .pw { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; padding: 14px; }
+#panel-overview .pw-i { border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--paper); }
+#panel-overview .pw-i figcaption { padding: 8px 10px; display: flex; flex-direction: column; gap: 1px; }
+#panel-overview .pw-i figcaption b { font-size: 12px; line-height: 1.25; }
+#panel-overview .pw-i figcaption span { font-size: 11px; color: var(--ink-60); }
+
+/* responsive */
+@media (max-width: 1100px) {
+  #panel-overview .ov-hero { grid-template-columns: auto 1fr; }
+  #panel-overview .ov-kpis { grid-column: 1 / -1; }
+  #panel-overview .ov-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 899px) {
+  #panel-overview .pgrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  #panel-overview .ov-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 20px 16px; gap: 16px; }
+  #panel-overview .ov-kpis { grid-template-columns: repeat(2, 1fr); width: 100%; }
+  #panel-overview .wk-cols { gap: 2px; }
+  #panel-overview .wk-n { display: none; }
+  #panel-overview .tk-row { flex-wrap: wrap; }
+  #panel-overview .tk-who { flex: 1 1 100%; }
+  #panel-overview .bar.sm { display: none; }
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   TASKS + STAFF lists (these classes had no CSS in the old file)
+   ════════════════════════════════════════════════════════════════ */
+.who {
+  display: inline-block; padding: 2px 9px; border-radius: 10px;
+  font-size: 11px; font-weight: 700; background: var(--ivory); color: var(--ink-60);
+  border: 1px solid var(--border);
+}
+.tlist { display: flex; flex-direction: column; gap: 14px; }
+.tgrp {
+  background: var(--paper); border: 1.5px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.tgrp > .grp-btn { padding: 13px 16px; background: linear-gradient(90deg, var(--gold-pale), var(--paper)); border-bottom: 1.5px solid var(--border); font-size: 16px; }
+.tgrp.collapsed > .trow { display: none; }
+.tgrp.collapsed > .grp-btn { border-bottom: 0; }
+.trow {
+  display: grid; grid-template-columns: auto minmax(0, 1.6fr) minmax(150px, 1fr) auto;
+  align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.trow:last-child { border-bottom: 0; }
+.trow:hover { background: var(--cream); }
+.trow.inactive-row { opacity: .5; }
+.trow .t-name { max-width: none; font-size: 13.5px; line-height: 1.3; }
+.t-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+.t-asg { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.t-lbl, .st-lbl { display: none; width: 100%; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-60); }
+
+.slist-wrap {
+  background: var(--paper); border: 1.5px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.srow {
+  display: grid; grid-template-columns: minmax(180px, 1.3fr) 150px minmax(110px, 1fr) minmax(110px, 1fr) auto;
+  align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border);
+}
+.srow:last-child { border-bottom: 0; }
+.srow.shead {
+  padding: 10px 16px; background: var(--gold-pale); border-bottom: 1.5px solid var(--border);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-60);
+}
+.srow:not(.shead):hover { background: var(--cream); }
+.srow.is-off { opacity: .55; }
+.st-role { display: block; font-size: 11.5px; color: var(--ink-60); }
+.st-acct { display: flex; gap: 5px; flex-wrap: wrap; }
+.st-act { font-size: 12.5px; color: var(--ink-60); }
+.st-act b { color: var(--ink); }
+.act-fail { color: var(--red); font-weight: 700; margin-left: 4px; }
+
+@media (max-width: 899px) {
+  .trow { grid-template-columns: auto minmax(0, 1fr); }
+  .trow .t-asg, .trow .ctrls { grid-column: 2; }
+  .t-lbl, .st-lbl { display: block; }
+  .srow.shead { display: none; }
+  .srow { grid-template-columns: 1fr 1fr; }
+  .srow .st-name, .srow .ctrls { grid-column: 1 / -1; }
+}
+
+@media (max-width: 899px) {
+  .adm-nav { overflow-x: auto; scrollbar-width: none; }
+  .adm-nav .adm-nav-btn { flex: 1 0 auto; width: auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+}
 </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div class="tb-left">
-    <div class="tb-logo-chip"><img src="images/deepa-logo.png" alt="Deepa Silks"/></div>
-    <div style="min-width:0">
-      <div class="tb-title">Admin Panel</div>
-      <div class="tb-sub" id="tbSub">—</div>
+<div class="adm-shell">
+
+  <!-- SIDEBAR (≥900px) — collapses into the top tab bar below 900px -->
+  <aside class="adm-side" id="admSide">
+    <div class="adm-brand">
+      <div class="tb-logo-chip"><img src="images/deepa-logo.png" alt="Deepa Silks"/></div>
+      <div class="adm-brand-txt">
+        <div class="adm-brand-title">Admin Panel</div>
+        <div class="deepa-tagline adm-tagline" lang="ta">தீப வணக்கம்</div>
+        <div class="tb-sub" id="tbSub">&mdash;</div>
+      </div>
     </div>
-  </div>
-  <div class="tb-right">
-    <button class="tb-btn" onclick="location.href='dashboard.html'">Dashboard</button>
-    <button class="tb-btn" id="btnLogout">Logout</button>
-  </div>
-</div>
 
-<div class="tabs" style="top:69px">
-  <button class="tab active" data-tabbtn="tasks">&#9776; Tasks</button>
-  <button class="tab" data-tabbtn="users">&#128100; Staff</button>
-  <button class="tab" data-tabbtn="photos">&#128247; Photos</button>
-  <button class="tab" data-tabbtn="settings">&#9881; Settings</button>
-</div>
+    <nav class="adm-nav" aria-label="Admin sections">
+      <button type="button" class="adm-nav-btn active" data-tabbtn="overview" aria-current="page"><span class="ico" aria-hidden="true">&#9673;</span> Overview</button>
+      <a class="adm-nav-btn" href="checklist.html" id="navChecklist"><span class="ico" aria-hidden="true">&#9745;</span> Checklist</a>
+      <button type="button" class="adm-nav-btn" data-tabbtn="tasks"><span class="ico" aria-hidden="true">&#9776;</span> Tasks</button>
+      <button type="button" class="adm-nav-btn" data-tabbtn="users"><span class="ico" aria-hidden="true">&#128100;</span> Staff</button>
+      <button type="button" class="adm-nav-btn" data-tabbtn="photos"><span class="ico" aria-hidden="true">&#128247;</span> Photos</button>
+      <button type="button" class="adm-nav-btn" data-tabbtn="settings"><span class="ico" aria-hidden="true">&#9881;</span> Settings</button>
+    </nav>
 
-<div id="pg-load" class="loading-block"><div class="spinner"></div><div class="lbl">Loading admin data...</div></div>
-
-<!-- TASKS -->
-<div class="panel active" id="panel-tasks">
-  <div class="panel-head"><h2>Checklist Tasks</h2><button class="btn sm" onclick="openTaskDrawer()">&#43; Add Task</button></div>
-  <div id="mapProblems"></div>
-  <div class="filter-bar">
-    <input class="search-inp" id="taskSearch" placeholder="&#128269; Search tasks..." oninput="renderTasks()"/>
-    <select class="filter-sel" id="secFilter" onchange="renderTasks()"><option value="">All sections</option></select>
-    <select class="filter-sel" id="statusFilter" onchange="renderTasks()">
-      <option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
-    </select>
-  </div>
-  <div class="table-wrap">
-    <table class="data" style="min-width:760px">
-      <thead><tr><th>ID</th><th>Section</th><th>Task</th><th>Type</th><th>Frequency</th><th>Flags</th><th>Assigned</th><th>Active</th><th>Actions</th></tr></thead>
-      <tbody id="taskBody"></tbody>
-    </table>
-  </div>
-  <div class="empty" id="taskEmpty" style="display:none">No tasks match the filter.</div>
-</div>
-
-<!-- USERS -->
-<div class="panel" id="panel-users">
-  <div class="panel-head"><h2>Staff Accounts</h2><button class="btn sm" onclick="openUserDrawer()">&#43; Add Staff</button></div>
-  <p style="font-size:11.5px;color:var(--ink-60);margin-bottom:12px">PINs are stored securely on the server and are never displayed here. Use “Reset PIN” to set a new one.</p>
-  <div class="user-grid" id="userGrid"></div>
-  <div class="empty" id="userEmpty" style="display:none">No staff accounts yet.</div>
-</div>
-
-<!-- PHOTOS -->
-<div class="panel" id="panel-photos">
-  <div class="panel-head"><h2>Uploaded Photos</h2></div>
-  <div class="ph-filter">
-    <label>From <input type="date" id="phFrom"/></label>
-    <label>To <input type="date" id="phTo"/></label>
-    <button class="btn sm" id="phShow">Show</button>
-    <button class="btn sm ghost" data-phq="0">Today</button>
-    <button class="btn sm ghost" data-phq="6">Last 7 days</button>
-    <button class="btn sm ghost" data-phq="29">Last 30 days</button>
-  </div>
-  <div id="phInfo" class="ph-info"></div>
-  <div id="phChips" class="ph-chips"></div>
-  <div id="phGrid" class="ph-grid"></div>
-</div>
-
-<!-- SETTINGS -->
-<div class="panel" id="panel-settings">
-  <div class="panel-head"><h2>Settings</h2></div>
-  <div class="setting-card" style="max-width:520px">
-    <h3>&#127981; Store information</h3>
-    <div class="field"><label>Store name</label><input id="s-storeName" type="text"/></div>
-    <div class="field"><label>Location</label><input id="s-storeLocation" type="text"/></div>
-    <div class="grid-2">
-      <div class="field"><label>Opening time</label><input id="s-openingTime" type="time"/></div>
-      <div class="field"><label>Closing time</label><input id="s-closingTime" type="time"/></div>
+    <hr class="adm-div"/>
+    <div class="adm-side-foot">
+      <button type="button" class="adm-nav-btn" id="btnLogout">Logout</button>
     </div>
-    <button class="btn" onclick="saveSettings()">&#10003; Save Settings</button>
-  </div>
-</div>
+  </aside>
 
-<div class="cb-footer">
-  <img src="images/cb-logo.png" alt="Consulting &amp; Beyond" onerror="this.style.display='none'"/>
-</div>
+  <main class="adm-main">
+    <div class="adm-wrap">
+
+      <div id="pg-load" class="loading-block"><div class="spinner"></div><div class="lbl">Loading admin data...</div></div>
+
+      <!-- OVERVIEW: who is assigned, who finished, who missed -->
+      <div class="panel active" id="panel-overview">
+        <div class="panel-head">
+          <div>
+            <h2 id="ovTitle">Today</h2>
+            <div class="panel-sub" id="ovSub">Loading&hellip;</div>
+          </div>
+          <div class="ov-nav" role="group" aria-label="Choose a day">
+            <button type="button" class="btn ghost sm" id="ovPrev" aria-label="Previous day">&lsaquo;</button>
+            <input type="date" id="ovDate" aria-label="Day to view"/>
+            <button type="button" class="btn ghost sm" id="ovNext" aria-label="Next day">&rsaquo;</button>
+            <button type="button" class="btn ghost sm" id="ovToday">Today</button>
+            <button type="button" class="btn ghost sm" id="ovRefresh">Refresh</button>
+          </div>
+        </div>
+
+        <div id="ovHero"></div>
+        <div class="ov-row">
+          <div id="ovWeek" class="ov-card ov-weekcard" aria-label="Last 7 days"></div>
+          <div id="ovSecs" class="ov-card ov-seccard"></div>
+        </div>
+        <div id="ovAttn"></div>
+
+        <div class="ov-ctl">
+          <div class="seg" role="group" aria-label="Group by">
+            <button type="button" class="on" data-ovview="person">By person</button>
+            <button type="button" data-ovview="task">By task</button>
+            <button type="button" data-ovview="photos">Photos</button>
+          </div>
+          <input class="search-inp" id="ovSearch" type="search" placeholder="Search a person or task..." aria-label="Search people or tasks"/>
+          <select class="filter-sel" id="ovRole" aria-label="Filter by role"><option value="">All roles</option></select>
+        </div>
+
+        <div id="ovBody"></div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="panel" id="panel-tasks">
+        <div class="panel-head">
+          <div>
+            <h2>Checklist Tasks</h2>
+            <div class="panel-sub" id="taskSummary">Loading tasks&hellip;</div>
+          </div>
+        </div>
+
+        <details class="map-details" id="mapDetails" hidden>
+          <summary id="mapSummary">Checklist mapping issues found in the Google Sheet</summary>
+          <div id="mapProblems"></div>
+        </details>
+
+        <div class="toolbar">
+          <input class="search-inp" id="taskSearch" type="search" placeholder="&#128269; Search tasks..." aria-label="Search tasks"/>
+          <select class="filter-sel" id="secFilter" aria-label="Filter by section">
+            <option value="">All sections</option>
+          </select>
+          <select class="filter-sel" id="statusFilter" aria-label="Filter by status">
+            <option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
+          </select>
+          <button type="button" class="btn" id="btnAddTask">&#43; Add Task</button>
+        </div>
+
+        <div id="taskTableWrap"><div class="tlist" id="taskTable"></div></div>
+        <div class="empty" id="taskEmpty" style="display:none">No tasks match the filter.</div>
+      </div>
+
+      <!-- STAFF -->
+      <div class="panel" id="panel-users">
+        <div class="panel-head">
+          <div>
+            <h2>Staff Accounts</h2>
+            <div class="panel-sub" id="userSummary">Loading staff&hellip;</div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn" id="btnAddStaff">&#43; Add Staff</button>
+          </div>
+        </div>
+
+        <p class="hint-line">PINs are stored securely on the server and are never displayed here. Use &ldquo;Reset PIN&rdquo; to set a new one.</p>
+
+        <div class="toolbar">
+          <input class="search-inp" id="userSearch" type="search" placeholder="&#128269; Search staff..." aria-label="Search staff"/>
+          <select class="filter-sel" id="userRole" aria-label="Filter by role">
+            <option value="">All roles</option>
+          </select>
+        </div>
+
+        <div id="userTableWrap" class="slist-wrap">
+          <div class="srow shead" aria-hidden="true">
+            <span>Name</span><span>Account</span><span>Today</span><span>Last 7 days</span><span></span>
+          </div>
+          <div class="slist" id="userBody"></div>
+        </div>
+        <div class="empty" id="userEmpty" style="display:none">No staff accounts found.</div>
+      </div>
+
+      <!-- PHOTOS -->
+      <div class="panel" id="panel-photos">
+        <div class="panel-head">
+          <div>
+            <h2>Uploaded Photos</h2>
+            <div class="panel-sub" id="phInfo"></div>
+          </div>
+        </div>
+
+        <div class="ph-bar">
+          <label>From <input type="date" id="phFrom" aria-label="From date"/></label>
+          <label>To <input type="date" id="phTo" aria-label="To date"/></label>
+          <div class="seg" role="group" aria-label="Quick date range">
+            <button type="button" data-phq="0">Today</button>
+            <button type="button" data-phq="6">7 days</button>
+            <button type="button" data-phq="29">30 days</button>
+          </div>
+          <button type="button" class="btn sm" id="phShow">Show</button>
+        </div>
+
+        <div id="phChips" class="ph-chips"></div>
+        <div class="ph-loadrow">
+          <button type="button" class="btn ghost sm" id="phLoadAll" hidden>Load all photos in this view</button>
+        </div>
+        <div id="phGrid" class="ph-grid"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="panel" id="panel-settings">
+        <div class="panel-head">
+          <div>
+            <h2>Settings</h2>
+            <div class="panel-sub" id="setSub">Store information used by the checklist.</div>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <h3>&#127981; Store information</h3>
+          <div class="field"><label for="s-storeName">Store name</label><input id="s-storeName" type="text"/></div>
+          <div class="field"><label for="s-storeLocation">Location</label><input id="s-storeLocation" type="text"/></div>
+          <div class="grid-2">
+            <div class="field"><label for="s-openingTime">Opening time</label><input id="s-openingTime" type="time"/></div>
+            <div class="field"><label for="s-closingTime">Closing time</label><input id="s-closingTime" type="time"/></div>
+          </div>
+          <button type="button" class="btn" id="btnSaveSettings">&#10003; Save Settings</button>
+        </div>
+      </div>
+
+      <div class="cb-footer">
+        <img src="images/cb-logo.png" alt="Consulting &amp; Beyond" onerror="this.style.display='none'"/>
+      </div>
+
+    </div><!-- /.adm-wrap -->
+  </main>
+</div><!-- /.adm-shell -->
 
 <!-- TASK DRAWER -->
-<div class="overlay" id="taskOverlay" onclick="closeTaskDrawer()"></div>
-<div class="drawer" id="taskDrawer">
+<div class="overlay" id="taskOverlay"></div>
+<div class="drawer" id="taskDrawer" role="dialog" aria-modal="true" aria-labelledby="taskDrawerTitle">
   <div class="drawer-handle"></div>
   <div class="drawer-title" id="taskDrawerTitle">Add Task</div>
   <input type="hidden" id="editTaskId"/>
-  <div class="field"><label>Section</label>
-    <select id="f-section" onchange="checkNewSec()"></select>
+  <div class="field"><label for="f-section">Section</label>
+    <select id="f-section"></select>
   </div>
-  <div class="field" id="newSecRow" style="display:none"><label>New section name</label><input id="f-newSection" type="text" placeholder="e.g. Evening Checks"/></div>
-  <div class="field"><label>Task name</label><input id="f-taskName" type="text" placeholder="Describe the task..."/></div>
+  <div class="field" id="newSecRow" style="display:none"><label for="f-newSection">New section name</label><input id="f-newSection" type="text" placeholder="e.g. Evening Checks"/></div>
+  <div class="field"><label for="f-taskName">Task name</label><input id="f-taskName" type="text" placeholder="Describe the task..."/></div>
   <div class="grid-2">
-    <div class="field"><label>Type</label>
-      <select id="f-type"><option value="yesno">Yes / No</option><option value="rating">Rating (1–5)</option><option value="photo">Photo</option><option value="text">Text</option></select>
+    <div class="field"><label for="f-type">Type</label>
+      <select id="f-type"><option value="yesno">Yes / No</option><option value="rating">Rating (1&ndash;5)</option><option value="photo">Photo</option><option value="text">Text</option></select>
     </div>
-    <div class="field"><label>Mandatory</label><select id="f-mandatory"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+    <div class="field"><label for="f-mandatory">Mandatory</label><select id="f-mandatory"><option value="Yes">Yes</option><option value="No">No</option></select></div>
   </div>
   <div class="grid-2">
-    <div class="field"><label>Photo required</label><select id="f-photo"><option value="No">No</option><option value="Yes">Yes</option></select></div>
-    <div class="field"><label>Active</label><select id="f-active"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+    <div class="field"><label for="f-photo">Photo required</label><select id="f-photo"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+    <div class="field"><label for="f-active">Active</label><select id="f-active"><option value="Yes">Yes</option><option value="No">No</option></select></div>
   </div>
-  <div class="field"><label>Frequency</label>
+  <div class="field"><label for="f-frequency">Frequency</label>
     <select id="f-frequency"><option value="Daily">Daily</option><option value="Weekly">Weekly (every Friday)</option><option value="Monthly">Monthly (the 28th)</option></select>
   </div>
-  <div class="field"><label>Role / assigned to (optional)</label>
+  <div class="field"><label for="f-assignedTo">Role / assigned to (optional)</label>
     <input id="f-assignedTo" type="text" list="roleChoices" placeholder="Leave empty for: everyone"/>
     <datalist id="roleChoices"><option value="Manager"></option><option value="HR"></option><option value="Staff"></option></datalist>
     <span class="hint">Pick a role (Manager, HR, Staff) to show this task only to that role. Several roles or staff names: separate with commas. Empty = visible to everyone.</span>
   </div>
   <div class="drawer-btns">
-    <button class="btn ghost" onclick="closeTaskDrawer()">Cancel</button>
-    <button class="btn" onclick="saveTask()">&#10003; Save Task</button>
+    <button type="button" class="btn ghost" id="taskCancel">Cancel</button>
+    <button type="button" class="btn" id="taskSave">&#10003; Save Task</button>
   </div>
 </div>
 
-<!-- USER DRAWER -->
-<div class="overlay" id="userOverlay" onclick="closeUserDrawer()"></div>
-<div class="drawer" id="userDrawer">
+<!-- STAFF DRAWER -->
+<div class="overlay" id="userOverlay"></div>
+<div class="drawer" id="userDrawer" role="dialog" aria-modal="true" aria-labelledby="userDrawerTitle">
   <div class="drawer-handle"></div>
   <div class="drawer-title" id="userDrawerTitle">Add Staff</div>
   <input type="hidden" id="editUserName"/>
-  <div class="field"><label>Full name</label><input id="u-name" type="text" placeholder="e.g. Ramesh Kumar"/></div>
-  <div class="field"><label id="u-pinLabel">PIN (4 digits)</label><input id="u-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter PIN"/></div>
+  <div class="field"><label for="u-name">Full name</label><input id="u-name" type="text" placeholder="e.g. Ramesh Kumar"/></div>
+  <div class="field">
+    <div class="field-lbl">
+      <label id="u-pinLabel">PIN (4 digits)</label>
+      <button type="button" class="pin-toggle" id="u-pinToggle" aria-controls="u-pin" aria-pressed="false">Show</button>
+    </div>
+    <input id="u-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter PIN" autocomplete="off" aria-label="PIN (4 digits)"/>
+  </div>
   <div class="grid-2">
-    <div class="field"><label>Role</label>
+    <div class="field"><label for="u-role">Role</label>
       <select id="u-role"><option value="Staff">Staff</option><option value="Manager">Manager</option><option value="HR">HR</option><option value="Admin">Admin</option></select>
     </div>
-    <div class="field"><label>Status</label><select id="u-active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
+    <div class="field"><label for="u-active">Status</label><select id="u-active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
   </div>
   <div class="drawer-btns">
-    <button class="btn ghost" onclick="closeUserDrawer()">Cancel</button>
-    <button class="btn" onclick="saveUser()">&#10003; Save</button>
+    <button type="button" class="btn ghost" id="userCancel">Cancel</button>
+    <button type="button" class="btn" id="userSave">&#10003; Save</button>
   </div>
 </div>
 
-<div class="modal-overlay" id="photoModal" onclick="closePhotoModal()">
-  <div class="modal" onclick="event.stopPropagation()">
+<!-- PHOTO MODAL -->
+<div class="modal-overlay" id="photoModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Photo">
     <h3>Photo</h3>
     <div style="text-align:center"><img id="photoModalImg" alt="Photo"/></div>
-    <div class="modal-btns"><button class="btn ghost" onclick="closePhotoModal()">Close</button></div>
+    <div class="modal-btns"><button type="button" class="btn ghost" id="photoClose">Close</button></div>
   </div>
+</div>
+
+<!-- ROW "⋯" MENU (fixed-positioned so the table scroll cannot clip it) -->
+<div id="rowMenu" hidden>
+  <button type="button" id="rowMenuDel">Delete</button>
 </div>
 
 <script src="js/config.js"></script>
@@ -234,29 +571,72 @@ window.UI.fillIdentity('tbSub', me);
 
 var allTasks = [], allUsers = [], settings = {};
 
-// ── tabs ──────────────────────────────────────────────────────
+// ── tabs: sidebar buttons ↔ panels ↔ URL hash ─────────────────
+// Panel keys stay 'users' (panel-users / data-tabbtn) while the URL
+// hash uses #staff — HASH_OF maps between the two.
+var CONFIG_TABS = ['tasks', 'users', 'photos', 'settings'];
+var TABS = ['overview'].concat(CONFIG_TABS);
+var HASH_OF = { overview: 'overview', tasks: 'tasks', users: 'staff', photos: 'photos', settings: 'settings' };
+
+function hashFor(key) { return HASH_OF[key] || key; }
+function keyForHash(hash) {
+  var id = String(hash || '').replace(/^#/, '');
+  for (var i = 0; i < TABS.length; i++) if (HASH_OF[TABS[i]] === id) return TABS[i];
+  return 'overview';
+}
+
+function showTab(key) {
+  if (TABS.indexOf(key) === -1) key = 'overview';
+  document.querySelectorAll('[data-tabbtn]').forEach(function (b) {
+    var on = b.getAttribute('data-tabbtn') === key;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  TABS.forEach(function (t) {
+    document.getElementById('panel-' + t).classList.toggle('active', t === key);
+  });
+  if (key === 'photos') maybeLoadPhotos();
+  if (key === 'users') loadStaffActivity();
+  syncStickyTop();
+}
+
 document.querySelectorAll('[data-tabbtn]').forEach(function (b) {
   b.addEventListener('click', function () {
-    var tab = b.getAttribute('data-tabbtn');
-    document.querySelectorAll('[data-tabbtn]').forEach(function (x) { x.classList.toggle('active', x === b); });
-    ['tasks', 'users', 'photos', 'settings'].forEach(function (t) {
-      document.getElementById('panel-' + t).classList.toggle('active', t === tab);
-    });
+    location.hash = '#' + hashFor(b.getAttribute('data-tabbtn'));
   });
 });
+window.addEventListener('hashchange', function () { showTab(keyForHash(location.hash)); });
 
-// ── photos gallery (all days, not just today) ─────────────────
-// Date range on top; below it one filter chip per section ("All (n)" +
-// "Store Opening (12)"). "All" groups the grid under section headings;
-// a section chip shows only that section. The chosen chip survives a
-// date-range change as long as the section still has photos.
+// The phone header (identity row + tabs) is sticky; the Photos filter
+// bar parks just below it. Desktop has no sticky bar over the content,
+// so the offset is 0 there.
+var sideEl = document.getElementById('admSide');
+function syncStickyTop() {
+  var mq = window.matchMedia ? window.matchMedia('(max-width: 899px)') : null;
+  var h = (mq && mq.matches && sideEl) ? sideEl.offsetHeight : 0;
+  document.documentElement.style.setProperty('--adm-sticky-top', h + 'px');
+}
+window.addEventListener('resize', syncStickyTop);
+window.addEventListener('load', syncStickyTop);
+
+// ── photo gallery ─────────────────────────────────────────────
+// One date range on top, section chips with counts under it. "All"
+// groups the grid under section headings; a section chip shows only
+// that section. The chip survives a date-range change while its
+// section still has photos.
 var phLoaded = false;
 var phPhotos = [];      // last response (already newest-first)
 var phSelected = '';    // '' = All
+
 function phSetRange(daysBack) {
   var today = window.Dates.today();
   document.getElementById('phTo').value = today;
   document.getElementById('phFrom').value = window.Dates.addDays(today, -daysBack);
+}
+function markSeg(daysBack) {
+  document.querySelectorAll('.seg [data-phq]').forEach(function (b) {
+    b.classList.toggle('on', +b.getAttribute('data-phq') === daysBack);
+  });
 }
 function phSectionOf(ph) { return String(ph.section || '').trim() || 'General'; }
 // Unique sections, biggest photo count first (ties by name).
@@ -267,6 +647,7 @@ function phSections(list) {
     return counts[b] - counts[a] || a.localeCompare(b);
   });
 }
+
 function loadPhotos() {
   var from = document.getElementById('phFrom').value;
   var to = document.getElementById('phTo').value;
@@ -274,6 +655,7 @@ function loadPhotos() {
   info.textContent = 'Loading photos...';
   document.getElementById('phChips').innerHTML = '';
   document.getElementById('phGrid').innerHTML = '';
+  updateLoadAllBtn();
   window.DEEPA_API.get('getPhotos', { dateFrom: from, dateTo: to }).then(function (r) {
     if (!r.ok) { info.textContent = r.error || 'Could not load photos.'; return; }
     phLoaded = true;
@@ -287,14 +669,18 @@ function loadPhotos() {
     renderPhotos();
   });
 }
+function maybeLoadPhotos() {
+  if (!phLoaded) { phSetRange(6); markSeg(6); loadPhotos(); }
+}
+
 function renderPhChips() {
   var el = document.getElementById('phChips');
   var counts = phSections(phPhotos);
-  var html = '<button class="ph-chip' + (phSelected ? '' : ' on') + '" data-phsec="">All (' + phPhotos.length + ')</button>';
+  var html = '<button type="button" class="ph-chip' + (phSelected ? '' : ' on') + '" data-phsec="">All (' + phPhotos.length + ')</button>';
   counts.forEach(function (s) {
     var n = 0;
     phPhotos.forEach(function (p) { if (phSectionOf(p) === s) n++; });
-    html += '<button class="ph-chip' + (phSelected === s ? ' on' : '') + '" data-phsec="' + window.UI.esc(s) + '">'
+    html += '<button type="button" class="ph-chip' + (phSelected === s ? ' on' : '') + '" data-phsec="' + window.UI.esc(s) + '">'
       + window.UI.esc(s) + ' (' + n + ')</button>';
   });
   el.innerHTML = html;
@@ -306,6 +692,7 @@ document.getElementById('phChips').addEventListener('click', function (e) {
   renderPhChips();
   renderPhotos();
 });
+
 function phStatusBadge(st) {
   var s = String(st || '').toUpperCase();
   if (s === 'FAIL') return '<span class="badge red">Failed</span>';
@@ -331,10 +718,15 @@ function phCard(ph) {
 function renderPhotos() {
   var grid = document.getElementById('phGrid');
   grid.innerHTML = '';
-  if (!phPhotos.length) { grid.innerHTML = '<div class="empty">No photos in this date range.</div>'; return; }
+  if (!phPhotos.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No photos in this date range.</div>';
+    updateLoadAllBtn();
+    return;
+  }
   if (phSelected) {
     // one section → flat grid; listPhotos already returned newest photo first
     phPhotos.forEach(function (ph) { if (phSectionOf(ph) === phSelected) grid.appendChild(phCard(ph)); });
+    updateLoadAllBtn();
     return;
   }
   // "All" → grouped under section headings with counts (newest photo first)
@@ -347,19 +739,18 @@ function renderPhotos() {
     grid.appendChild(head);
     phPhotos.forEach(function (ph) { if (phSectionOf(ph) === sec) grid.appendChild(phCard(ph)); });
   });
+  updateLoadAllBtn();
 }
-document.getElementById('phShow').addEventListener('click', loadPhotos);
-document.querySelectorAll('[data-phq]').forEach(function (b) {
-  b.addEventListener('click', function () { phSetRange(+b.getAttribute('data-phq')); loadPhotos(); });
-});
-document.getElementById('phGrid').addEventListener('click', function (e) {
-  var box = e.target.closest('.ph-view');
-  if (!box || box.getAttribute('data-busy')) return;
-  var img = box.querySelector('img');
-  if (img) { window.openPhoto(img.src); return; }       // already loaded → enlarge
+
+// Load one thumbnail (tap-to-load, and the unit of "load all").
+// Never rejects: an error is rendered on the card, which keeps the
+// box tappable to retry.
+function loadOneBox(box) {
+  if (box.getAttribute('data-busy')) return Promise.resolve();
+  if (box.querySelector('img')) return Promise.resolve();
   box.setAttribute('data-busy', '1');
   box.textContent = 'Loading...';
-  window.DEEPA_API.photoUrl(box.getAttribute('data-file')).then(function (url) {
+  return window.DEEPA_API.photoUrl(box.getAttribute('data-file')).then(function (url) {
     box.innerHTML = '<img alt="Task photo"/>';
     box.querySelector('img').src = url;
     box.removeAttribute('data-busy');
@@ -367,17 +758,76 @@ document.getElementById('phGrid').addEventListener('click', function (e) {
     box.textContent = (err && err.message) || 'Photo unavailable. Tap to retry.';
     box.removeAttribute('data-busy');
   });
+}
+function pendingBoxes() {
+  return Array.prototype.filter.call(
+    document.querySelectorAll('#phGrid .ph-view'),
+    function (b) { return !b.querySelector('img'); });
+}
+function updateLoadAllBtn() {
+  var btn = document.getElementById('phLoadAll');
+  var total = document.querySelectorAll('#phGrid .ph-view').length;
+  var pending = pendingBoxes().length;
+  btn.hidden = total === 0;
+  btn.disabled = pending === 0;
+  btn.textContent = pending === 0 ? 'All photos loaded' : 'Load all photos in this view';
+}
+// "Load all" fills the grid with at most 3 photo requests in flight.
+function loadAllInView() {
+  var queue = pendingBoxes();
+  if (!queue.length) return;
+  var btn = document.getElementById('phLoadAll');
+  var total = queue.length, done = 0, next = 0;
+  btn.disabled = true;
+  function step() {
+    done++;
+    btn.textContent = 'Loading ' + done + '/' + total + '…';
+  }
+  function worker() {
+    if (next >= queue.length) return Promise.resolve();
+    var box = queue[next++];
+    return loadOneBox(box).then(step).then(worker);
+  }
+  Promise.all([worker(), worker(), worker()]).then(updateLoadAllBtn);
+}
+document.getElementById('phLoadAll').addEventListener('click', loadAllInView);
+
+document.getElementById('phShow').addEventListener('click', function () {
+  markSeg(-1);   // a hand-picked range is no longer a quick range
+  loadPhotos();
 });
-window.openPhoto = function (src) {
-  document.getElementById('photoModalImg').src = src;
-  document.getElementById('photoModal').classList.add('open');
-};
-window.closePhotoModal = function () { document.getElementById('photoModal').classList.remove('open'); };
-document.querySelector('[data-tabbtn="photos"]').addEventListener('click', function () {
-  if (!phLoaded) { phSetRange(6); loadPhotos(); }
+document.querySelectorAll('.seg [data-phq]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var days = +b.getAttribute('data-phq');
+    phSetRange(days);
+    markSeg(days);
+    loadPhotos();
+  });
+});
+['phFrom', 'phTo'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', function () { markSeg(-1); });
 });
 
-// ── load ──────────────────────────────────────────────────────
+document.getElementById('phGrid').addEventListener('click', function (e) {
+  var box = e.target.closest('.ph-view');
+  if (!box) return;
+  var img = box.querySelector('img');
+  if (img) { openPhoto(img.src); return; }   // already loaded → enlarge
+  loadOneBox(box);
+});
+
+function openPhoto(src) {
+  document.getElementById('photoModalImg').src = src;
+  document.getElementById('photoModal').classList.add('open');
+}
+function closePhotoModal() { document.getElementById('photoModal').classList.remove('open'); }
+// only a click on the dimmed backdrop closes it — tapping the photo stays put
+document.getElementById('photoModal').addEventListener('click', function (e) {
+  if (e.target === this) closePhotoModal();
+});
+document.getElementById('photoClose').addEventListener('click', closePhotoModal);
+
+// ── initial load (each action handled independently) ──────────
 function loadAll() {
   var loadEl = document.getElementById('pg-load');
   loadEl.style.display = 'flex';
@@ -387,43 +837,82 @@ function loadAll() {
     window.DEEPA_API.get('getSettings', {})
   ]).then(function (rs) {
     loadEl.style.display = 'none';
-    var rt = rs[0], ru = rs[1], rs3 = rs[2];
-    if (!rt.ok) { window.UI.toast(rt.error || 'Failed to load tasks', 'err'); return; }
-    allTasks = rt.tasks || [];
-    renderMapProblems(rt.problems || []);
+    var rt = rs[0], ru = rs[1], rset = rs[2];
+    if (rt.ok) { allTasks = rt.tasks || []; renderMapProblems(rt.problems || []); }
+    else { window.UI.toast(rt.error || 'Failed to load tasks', 'err'); renderMapProblems([]); }
     populateSectionFilters();
     renderTasks();
-    if (ru.ok) { allUsers = ru.users || []; renderUsers(); }
-    else window.UI.toast(ru.error || 'Failed to load staff', 'err');
-    if (rs3.ok) { settings = rs3.settings || {}; populateSettings(); }
+    if (ru.ok) { allUsers = ru.users || []; }
+    else { window.UI.toast(ru.error || 'Failed to load staff', 'err'); }
+    populateRoleFilter();
+    renderStaff();
+    if (rset.ok) { settings = rset.settings || {}; populateSettings(); }
+    else { window.UI.toast(rset.error || 'Failed to load settings', 'err'); }
+    ovInit();
   });
 }
 loadAll();
 
 function renderMapProblems(problems) {
+  var det = document.getElementById('mapDetails');
   var el = document.getElementById('mapProblems');
-  if (!problems.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<div class="map-problems"><strong>&#9888; ' + problems.length + ' checklist mapping issue(s) found in the Google Sheet:</strong><ul>'
-    + problems.slice(0, 8).map(function (p) { return '<li>Row ' + p.row + ': ' + window.UI.esc(p.issue) + '</li>'; }).join('')
-    + '</ul>' + (problems.length > 8 ? '<div>…and ' + (problems.length - 8) + ' more.</div>' : '')
-    + '<div style="margin-top:6px">Fix these directly in the checklist sheet — they are never silently discarded.</div></div>';
+  if (!problems.length) { det.hidden = true; el.innerHTML = ''; return; }
+  det.hidden = false;
+  det.open = true;
+  document.getElementById('mapSummary').textContent =
+    '⚠ ' + problems.length + ' checklist mapping issue(s) found in the Google Sheet';
+  el.innerHTML = '<div class="map-problems"><ul>'
+    + problems.slice(0, 8).map(function (p) {
+      return '<li>Row ' + window.UI.esc(p.row) + ': ' + window.UI.esc(p.issue) + '</li>';
+    }).join('')
+    + '</ul>' + (problems.length > 8 ? '<div>…and ' + window.UI.esc(problems.length - 8) + ' more.</div>' : '')
+    + '<div class="map-fix">Fix these directly in the checklist sheet — they are never silently discarded.</div></div>';
 }
 
 // ── tasks ─────────────────────────────────────────────────────
+var collapsedSections = {};   // section name → true while folded
+
 function populateSectionFilters() {
   var secs = [];
   allTasks.forEach(function (t) { if (secs.indexOf(t.section) === -1) secs.push(t.section); });
   var sf = document.getElementById('secFilter');
+  var keep = sf.value;
   sf.innerHTML = '<option value="">All sections</option>' + secs.map(function (s) {
     return '<option value="' + window.UI.esc(s) + '">' + window.UI.esc(s) + '</option>';
   }).join('');
+  if (keep && secs.indexOf(keep) !== -1) sf.value = keep;
   var fd = document.getElementById('f-section');
   fd.innerHTML = '<option value="">— Select —</option>' + secs.map(function (s) {
     return '<option value="' + window.UI.esc(s) + '">' + window.UI.esc(s) + '</option>';
   }).join('') + '<option value="__new__">+ New section…</option>';
 }
 
-window.renderTasks = renderTasks;
+function taskFreqLabel(t) {
+  return t.frequency === 'weekly' ? 'Weekly' : (t.frequency === 'monthly' ? 'Monthly' : 'Daily');
+}
+
+function taskRow(t) {
+  var E = window.UI.esc;
+  var row = document.createElement('div');
+  row.className = 'trow' + (t.active ? '' : ' inactive-row');
+  var typeLbl = { yesno: 'Yes / No', rating: 'Rating', photo: 'Photo', text: 'Text' }[t.type] || t.type;
+  var chips = '<span class="badge">' + E(typeLbl) + '</span><span class="badge">' + taskFreqLabel(t) + '</span>';
+  if (t.mandatory) chips += '<span class="badge maroon">Mandatory</span>';
+  if (t.photoRequired) chips += '<span class="badge gold">Photo needed</span>';
+  var assigned = (t.assignedTo && t.assignedTo.length && t.assignedTo[0] !== 'all')
+    ? t.assignedTo.map(function (a) { return '<span class="who">' + E(a) + '</span>'; }).join('')
+    : '<span class="muted">Everyone</span>';
+  row.innerHTML = '<button type="button" class="active-toggle ' + (t.active ? 'on' : 'off') + '" data-toggle="' + E(t.taskId) + '" aria-pressed="' + (t.active ? 'true' : 'false') + '" aria-label="' + (t.active ? 'Active' : 'Inactive') + ' - tap to switch" title="' + (t.active ? 'Active' : 'Inactive') + '"></button>'
+    + '<div class="t-main"><div class="t-name">' + E(t.taskName) + '</div>'
+    + '<div class="t-chips">' + chips + '<span class="tid">' + E(t.taskId) + '</span></div></div>'
+    + '<div class="t-asg"><span class="t-lbl">Assigned to</span>' + assigned + '</div>'
+    + '<div class="ctrls">'
+    + '<button type="button" class="btn sm ghost" data-edit-task="' + E(t.taskId) + '">Edit</button>'
+    + '<button type="button" class="menu-btn" data-menu="' + E(t.taskId) + '" aria-haspopup="true" aria-label="More actions for ' + E(t.taskId) + '">&#8943;</button>'
+    + '</div>';
+  return row;
+}
+
 function renderTasks() {
   var q = (document.getElementById('taskSearch').value || '').toLowerCase();
   var sf = document.getElementById('secFilter').value;
@@ -435,43 +924,147 @@ function renderTasks() {
     if (q && (t.taskId + ' ' + t.taskName + ' ' + t.section).toLowerCase().indexOf(q) === -1) return false;
     return true;
   });
-  var body = document.getElementById('taskBody');
-  body.innerHTML = '';
-  document.getElementById('taskEmpty').style.display = filtered.length ? 'none' : 'block';
+  var activeN = 0;
+  filtered.forEach(function (t) { if (t.active) activeN++; });
+  document.getElementById('taskSummary').textContent =
+    filtered.length + ' tasks, ' + activeN + ' active, ' + (filtered.length - activeN) + ' inactive';
+
+  var list = document.getElementById('taskTable');
+  list.innerHTML = '';
+  var order = [], groups = {};
   filtered.forEach(function (t) {
-    var tr = document.createElement('tr');
-    tr.className = t.active ? '' : 'inactive-row';
-    var flags = (t.mandatory ? '<span class="badge maroon">M</span> ' : '')
-      + (t.photoRequired ? '<span class="badge gold">&#128247;</span>' : '');
-    var freqLabel = t.frequency === 'weekly' ? 'Weekly' : (t.frequency === 'monthly' ? 'Monthly' : 'Daily');
-    var assigned = (t.assignedTo && t.assignedTo.length && t.assignedTo[0] !== 'all')
-      ? window.UI.esc(t.assignedTo.join(', ')) : '<span style="color:var(--ink-60)">Everyone</span>';
-    tr.innerHTML = '<td><span class="tid">' + window.UI.esc(t.taskId) + '</span></td>'
-      + '<td style="white-space:nowrap">' + window.UI.esc(t.section) + '</td>'
-      + '<td style="max-width:280px">' + window.UI.esc(t.taskName) + '</td>'
-      + '<td><span class="badge">' + window.UI.esc(t.type) + '</span></td>'
-      + '<td style="white-space:nowrap">' + freqLabel + '</td>'
-      + '<td style="white-space:nowrap">' + (flags || '—') + '</td>'
-      + '<td style="font-size:11.5px;white-space:nowrap">' + assigned + '</td>'
-      + '<td><button class="active-toggle ' + (t.active ? 'on' : 'off') + '" data-toggle="' + window.UI.esc(t.taskId) + '" title="Toggle active"></button></td>'
-      + '<td style="white-space:nowrap"><button class="btn sm ghost" data-edit-task="' + window.UI.esc(t.taskId) + '">Edit</button> '
-      + '<button class="btn sm ghost" style="color:var(--red)" data-del-task="' + window.UI.esc(t.taskId) + '">Delete</button></td>';
-    body.appendChild(tr);
+    if (!groups[t.section]) { groups[t.section] = []; order.push(t.section); }
+    groups[t.section].push(t);
   });
+  order.forEach(function (sec) {
+    var rows = groups[sec];
+    var folded = !!collapsedSections[sec];
+    var box = document.createElement('section');
+    box.className = 'tgrp' + (folded ? ' collapsed' : '');
+    box.setAttribute('data-sec', sec);
+    var on = 0;
+    rows.forEach(function (t) { if (t.active) on++; });
+    box.innerHTML = '<button type="button" class="grp-btn" aria-expanded="' + (folded ? 'false' : 'true') + '">'
+      + '<span class="caret" aria-hidden="true">&#9660;</span> ' + window.UI.esc(sec)
+      + ' <span class="cnt">' + rows.length + (on === rows.length ? '' : ' (' + on + ' active)') + '</span></button>';
+    rows.forEach(function (t) { box.appendChild(taskRow(t)); });
+    list.appendChild(box);
+  });
+  document.getElementById('taskTableWrap').style.display = filtered.length ? '' : 'none';
+  document.getElementById('taskEmpty').style.display = filtered.length ? 'none' : 'block';
 }
-document.getElementById('taskBody').addEventListener('click', function (e) {
+['taskSearch', 'secFilter', 'statusFilter'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', renderTasks);
+});
+
+document.getElementById('taskTable').addEventListener('click', function (e) {
+  var grp = e.target.closest('.grp-btn');
+  if (grp) { toggleGroup(grp); return; }
   var tog = e.target.closest('[data-toggle]');
   if (tog) { toggleTask(tog.getAttribute('data-toggle')); return; }
   var ed = e.target.closest('[data-edit-task]');
   if (ed) { openTaskDrawer(ed.getAttribute('data-edit-task')); return; }
-  var del = e.target.closest('[data-del-task]');
-  if (del) { deleteTask(del.getAttribute('data-del-task')); return; }
+  var mn = e.target.closest('[data-menu]');
+  if (mn) { openRowMenu(mn, mn.getAttribute('data-menu')); return; }
 });
+function toggleGroup(btn) {
+  var box = btn.closest('.tgrp');
+  var folded = box.classList.toggle('collapsed');
+  btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+  var sec = box.getAttribute('data-sec');
+  if (folded) collapsedSections[sec] = true; else delete collapsedSections[sec];
+}
 
-window.openTaskDrawer = function (taskId) {
+// Toggle immediately, then confirm with the server. No confirm() here —
+// the toast offers Undo, which just runs the same call again.
+function toggleTask(taskId) {
+  var t = null;
+  allTasks.forEach(function (x) { if (x.taskId === taskId) t = x; });
+  if (!t) return;
+  var next = !t.active;
+  t.active = next;
+  renderTasks();
+  window.DEEPA_API.post('toggleTask', { taskId: taskId }).then(function (r) {
+    if (r.ok) {
+      t.active = r.active === 'Yes';
+      renderTasks();
+      window.UI.toast('Task ' + (r.active === 'Yes' ? 'activated' : 'deactivated') + '.', '', {
+        label: 'Undo',
+        onClick: function () { toggleTask(taskId); }
+      });
+    } else {
+      t.active = !next;
+      renderTasks();
+      window.UI.toast(r.error || 'Failed.', 'err');
+    }
+  });
+}
+
+// ── "⋯" menu (Delete) ─────────────────────────────────────────
+var rowMenu = document.getElementById('rowMenu');
+var rowMenuTask = '';
+function openRowMenu(btn, taskId) {
+  rowMenuTask = taskId;
+  rowMenu.hidden = false;
+  var r = btn.getBoundingClientRect();
+  var w = rowMenu.offsetWidth, h = rowMenu.offsetHeight;
+  var left = r.right - w;
+  if (left < 8) left = 8;
+  if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+  var top = r.bottom + 4;
+  if (top + h > window.innerHeight - 8) top = r.top - h - 4;
+  if (top < 8) top = 8;
+  rowMenu.style.left = left + 'px';
+  rowMenu.style.top = top + 'px';
+  document.getElementById('rowMenuDel').focus();
+}
+function closeRowMenu() { rowMenu.hidden = true; rowMenuTask = ''; }
+document.getElementById('rowMenuDel').addEventListener('click', function () {
+  var id = rowMenuTask;
+  closeRowMenu();
+  if (id) deleteTask(id);
+});
+document.addEventListener('click', function (e) {
+  if (rowMenu.hidden) return;
+  if (e.target.closest('#rowMenu') || e.target.closest('[data-menu]')) return;
+  closeRowMenu();
+});
+window.addEventListener('scroll', closeRowMenu, true);
+window.addEventListener('resize', closeRowMenu);
+
+function deleteTask(taskId) {
+  if (!confirm('Delete task ' + taskId + '?\n\nTasks with submission history cannot be deleted — deactivate them instead.')) return;
+  window.DEEPA_API.post('deleteTask', { taskId: taskId }).then(function (r) {
+    if (r.ok) { window.UI.toast('Task deleted.', 'ok'); loadAll(); }
+    else window.UI.toast(r.error || 'Cannot delete this task.', 'err');
+  });
+}
+
+// ── task drawer (add / edit) ──────────────────────────────────
+function openBox(overlayId, drawerId) {
+  document.getElementById(overlayId).classList.add('open');
+  document.getElementById(drawerId).classList.add('open');
+}
+function closeBox(overlayId, drawerId) {
+  document.getElementById(overlayId).classList.remove('open');
+  document.getElementById(drawerId).classList.remove('open');
+}
+function setVal(id, val) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  if (el.tagName === 'SELECT') {
+    for (var i = 0; i < el.options.length; i++) {
+      if (el.options[i].value === String(val)) { el.selectedIndex = i; return; }
+    }
+    el.selectedIndex = 0;
+  } else el.value = val;
+}
+
+function openTaskDrawer(taskId) {
   document.getElementById('editTaskId').value = taskId || '';
   if (taskId) {
-    var t = allTasks.find(function (x) { return x.taskId === taskId; });
+    var t = null;
+    allTasks.forEach(function (x) { if (x.taskId === taskId) t = x; });
     if (!t) return;
     document.getElementById('taskDrawerTitle').textContent = 'Edit Task — ' + taskId;
     setVal('f-section', t.section);
@@ -489,19 +1082,15 @@ window.openTaskDrawer = function (taskId) {
     setVal('f-photo', 'No'); setVal('f-active', 'Yes'); setVal('f-frequency', 'Daily'); setVal('f-assignedTo', '');
   }
   document.getElementById('newSecRow').style.display = 'none';
-  document.getElementById('taskOverlay').classList.add('open');
-  document.getElementById('taskDrawer').classList.add('open');
-};
-window.closeTaskDrawer = function () {
-  document.getElementById('taskOverlay').classList.remove('open');
-  document.getElementById('taskDrawer').classList.remove('open');
-};
-window.checkNewSec = function () {
+  openBox('taskOverlay', 'taskDrawer');
+  document.getElementById('f-section').focus();
+}
+function closeTaskDrawer() { closeBox('taskOverlay', 'taskDrawer'); }
+function checkNewSec() {
   document.getElementById('newSecRow').style.display =
     document.getElementById('f-section').value === '__new__' ? 'flex' : 'none';
-};
-
-window.saveTask = function () {
+}
+function saveTask() {
   var taskId = document.getElementById('editTaskId').value;
   var secVal = document.getElementById('f-section').value;
   var section = secVal === '__new__' ? document.getElementById('f-newSection').value.trim() : secVal;
@@ -523,95 +1112,189 @@ window.saveTask = function () {
     if (r.ok) { window.UI.toast(taskId ? 'Task updated.' : 'Task added.', 'ok'); loadAll(); }
     else window.UI.toast(r.error || 'Failed to save the task.', 'err');
   });
-};
+}
+document.getElementById('btnAddTask').addEventListener('click', function () { openTaskDrawer(); });
+document.getElementById('taskCancel').addEventListener('click', closeTaskDrawer);
+document.getElementById('taskSave').addEventListener('click', saveTask);
+document.getElementById('taskOverlay').addEventListener('click', closeTaskDrawer);
+document.getElementById('f-section').addEventListener('change', checkNewSec);
 
-function toggleTask(taskId) {
-  if (!confirm('Toggle the active status of task ' + taskId + '?')) return;
-  window.DEEPA_API.post('toggleTask', { taskId: taskId }).then(function (r) {
-    if (r.ok) { window.UI.toast('Task ' + (r.active === 'Yes' ? 'activated' : 'deactivated') + '.'); loadAll(); }
-    else window.UI.toast(r.error || 'Failed.', 'err');
+// ── staff ─────────────────────────────────────────────────────
+// Activity columns come from getDashboard. Its dashboard.staff[] only
+// covers the LAST day of a requested range (see computeDashboard in
+// deepa-core.gs), so the "Last 7 days" column is aggregated from seven
+// single-day calls instead of one ranged call — a ranged call would
+// silently repeat today's numbers. Three requests run at a time.
+var staffAct = { state: 'idle', todayMap: null, weekMap: null, weekOk: false };
+
+function own(map, name) {
+  return (map && Object.prototype.hasOwnProperty.call(map, name)) ? map[name] : null;
+}
+function actCell(map, name) {
+  if (staffAct.state === 'loading') return '<span class="muted">Loading&hellip;</span>';
+  var m = own(map, name);
+  if (!m) return '<span class="muted">No activity</span>';
+  return '<b>' + window.UI.esc(m.submitted) + '</b> submitted'
+    + (m.failed ? ' <span class="act-fail">' + window.UI.esc(m.failed) + ' failed</span>' : '');
+}
+
+function loadStaffActivity() {
+  if (staffAct.state === 'loading' || staffAct.state === 'ready') return;
+  staffAct.state = 'loading';
+  renderStaff();
+  var today = window.Dates.today();
+  var days = window.Dates.range(window.Dates.addDays(today, -6), today, 7);
+  if (!days.length) { staffAct.state = 'ready'; renderStaff(); return; }
+  var results = new Array(days.length);
+  var next = 0;
+  function worker() {
+    if (next >= days.length) return Promise.resolve();
+    var i = next++;
+    var d = days[i];
+    return window.DEEPA_API.get('getDashboard', { dateFrom: d, dateTo: d }).then(function (r) {
+      results[i] = r;
+      return worker();
+    });
+  }
+  Promise.all([worker(), worker(), worker()]).then(function () {
+    var weekOk = true, todayMap = null, weekMap = {};
+    results.forEach(function (r, i) {
+      if (!r || !r.ok || !r.dashboard) { weekOk = false; return; }
+      var rows = r.dashboard.staff || [];
+      if (days[i] === today) {
+        todayMap = {};
+        rows.forEach(function (s) { todayMap[String(s.name || '')] = s; });
+      }
+      rows.forEach(function (s) {
+        var n = String(s.name || '');
+        if (!n) return;
+        var acc = own(weekMap, n);
+        if (!acc) { acc = { submitted: 0, passed: 0, failed: 0 }; weekMap[n] = acc; }
+        acc.submitted += s.submitted || 0;
+        acc.passed += s.passed || 0;
+        acc.failed += s.failed || 0;
+      });
+    });
+    staffAct.state = 'ready';
+    staffAct.todayMap = todayMap;
+    staffAct.weekMap = weekOk ? weekMap : null;
+    staffAct.weekOk = weekOk;
+    renderStaff();
   });
 }
-function deleteTask(taskId) {
-  if (!confirm('Delete task ' + taskId + '?\n\nTasks with submission history cannot be deleted — deactivate them instead.')) return;
-  window.DEEPA_API.post('deleteTask', { taskId: taskId }).then(function (r) {
-    if (r.ok) { window.UI.toast('Task deleted.', 'ok'); loadAll(); }
-    else window.UI.toast(r.error || 'Cannot delete this task.', 'err');
-  });
-}
 
-// ── users ─────────────────────────────────────────────────────
-function renderUsers() {
-  var grid = document.getElementById('userGrid');
-  grid.innerHTML = '';
-  document.getElementById('userEmpty').style.display = allUsers.length ? 'none' : 'block';
+function populateRoleFilter() {
+  var roles = [];
   allUsers.forEach(function (u) {
-    var card = document.createElement('div');
-    card.className = 'user-card';
-    card.innerHTML = '<div class="u-avatar">' + window.UI.esc((u.name || '?').slice(0, 1).toUpperCase()) + '</div>'
-      + '<div class="u-info"><div class="u-name">' + window.UI.esc(u.name) + '</div>'
-      + '<div class="u-meta">' + window.UI.esc(u.role || 'Staff') + ' · '
-      + (u.active ? '<span style="color:var(--green)">&#9679; Active</span>' : '<span style="color:var(--red)">&#9679; Inactive</span>')
-      + (u.pinSet ? '' : ' · <span style="color:var(--amber)">no PIN set</span>') + '</div></div>'
-      + '<div class="u-actions">'
-      + '<button class="btn sm ghost" data-edit-user="' + window.UI.esc(u.name) + '">Edit</button>'
-      + '<button class="btn sm ghost" data-pin-user="' + window.UI.esc(u.name) + '">Reset PIN</button>'
-      + '</div>';
-    grid.appendChild(card);
+    var r = u.role || 'Staff';
+    if (roles.indexOf(r) === -1) roles.push(r);
   });
+  roles.sort();
+  var sel = document.getElementById('userRole');
+  var keep = sel.value;
+  sel.innerHTML = '<option value="">All roles</option>' + roles.map(function (r) {
+    return '<option value="' + window.UI.esc(r) + '">' + window.UI.esc(r) + '</option>';
+  }).join('');
+  if (keep && roles.indexOf(keep) !== -1) sel.value = keep;
 }
-document.getElementById('userGrid').addEventListener('click', function (e) {
+
+function staffRow(u) {
+  var name = String(u.name || '');
+  var weekMap = staffAct.weekOk ? staffAct.weekMap : null;
+  var tr = document.createElement('div');
+  tr.className = 'srow' + (u.active ? '' : ' is-off');
+  tr.innerHTML = '<div class="st-name"><span class="u-avatar" aria-hidden="true">'
+      + window.UI.esc((name || '?').slice(0, 1).toUpperCase()) + '</span>'
+      + '<span><span class="t-name">' + window.UI.esc(name) + '</span>'
+      + '<span class="st-role">' + window.UI.esc(u.role || 'Staff') + '</span></span></div>'
+    + '<div class="st-acct">' + (u.active ? '<span class="badge green">Active</span>' : '<span class="badge red">Inactive</span>')
+      + (u.pinSet ? '' : '<span class="badge amber">No PIN</span>') + '</div>'
+    + '<div class="st-act"><span class="st-lbl">Today</span>' + actCell(staffAct.todayMap, name) + '</div>'
+    + '<div class="st-act"><span class="st-lbl">Last 7 days</span>' + actCell(weekMap, name) + '</div>'
+    + '<div class="ctrls">'
+    + '<button type="button" class="btn sm ghost" data-edit-user="' + window.UI.esc(name) + '">Edit</button>'
+    + '<button type="button" class="btn sm ghost" data-pin-user="' + window.UI.esc(name) + '">Reset PIN</button>'
+    + '</div>';
+  return tr;
+}
+
+function renderStaff() {
+  var q = (document.getElementById('userSearch').value || '').toLowerCase();
+  var rf = document.getElementById('userRole').value;
+  var filtered = allUsers.filter(function (u) {
+    if (rf && (u.role || 'Staff') !== rf) return false;
+    if (q && String(u.name || '').toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  var activeN = 0;
+  filtered.forEach(function (u) { if (u.active) activeN++; });
+  document.getElementById('userSummary').textContent =
+    filtered.length + ' staff · ' + activeN + ' active · ' + (filtered.length - activeN) + ' inactive';
+  var body = document.getElementById('userBody');
+  body.innerHTML = '';
+  filtered.forEach(function (u) { body.appendChild(staffRow(u)); });
+  document.getElementById('userTableWrap').style.display = filtered.length ? '' : 'none';
+  document.getElementById('userEmpty').style.display = filtered.length ? 'none' : 'block';
+}
+['userSearch', 'userRole'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', renderStaff);
+});
+
+document.getElementById('userBody').addEventListener('click', function (e) {
   var ed = e.target.closest('[data-edit-user]');
   if (ed) { openUserDrawer(ed.getAttribute('data-edit-user'), false); return; }
   var pin = e.target.closest('[data-pin-user]');
   if (pin) { openUserDrawer(pin.getAttribute('data-pin-user'), true); return; }
 });
 
-window.openUserDrawer = function (userName, pinOnly) {
-  document.getElementById('editUserName').value = userName || '';
-  var u = userName ? allUsers.find(function (x) { return x.name === userName; }) : null;
+// One drawer, two entries: openUserDrawer(name, pinOnly) for edit /
+// PIN reset, openUserDrawerAdd() for a new person. Each button calls
+// exactly one of them.
+function resetPinField() {
+  var inp = document.getElementById('u-pin');
+  inp.value = '';
+  inp.type = 'password';
+  var tg = document.getElementById('u-pinToggle');
+  tg.textContent = 'Show';
+  tg.setAttribute('aria-pressed', 'false');
+}
+function openUserDrawer(userName, pinOnly) {
+  var u = null;
+  allUsers.forEach(function (x) { if (x.name === userName) u = x; });
   if (!u) return;
+  document.getElementById('editUserName').value = userName;
   document.getElementById('userDrawerTitle').textContent = pinOnly ? 'Reset PIN — ' + u.name : 'Edit — ' + u.name;
-  setVal('u-name', u.name);
-  document.getElementById('u-name').disabled = true;
-  document.getElementById('u-pin').value = '';
-  document.getElementById('u-pinLabel').textContent = 'PIN (4 digits)';
+  var n = document.getElementById('u-name');
+  n.disabled = true;
+  n.value = u.name;
+  resetPinField();
   setRoleSelect(u.role);
   setVal('u-active', u.active ? 'Yes' : 'No');
-  document.getElementById('userOverlay').classList.add('open');
-  document.getElementById('userDrawer').classList.add('open');
-};
-var _origOpenUser = window.openUserDrawer;
-window.openUserDrawerAdd = function () {
+  openBox('userOverlay', 'userDrawer');
+  document.getElementById('u-pin').focus();
+}
+function openUserDrawerAdd() {
   document.getElementById('editUserName').value = '';
   document.getElementById('userDrawerTitle').textContent = 'Add Staff';
   var n = document.getElementById('u-name');
-  n.disabled = false; n.value = '';
-  document.getElementById('u-pin').value = '';
-  document.getElementById('u-pinLabel').textContent = 'PIN (4 digits)';
-  setVal('u-role', 'Staff'); setVal('u-active', 'Yes');
-  document.getElementById('userOverlay').classList.add('open');
-  document.getElementById('userDrawer').classList.add('open');
-};
-// the "+ Add Staff" button calls openUserDrawer() with no args
-window.openUserDrawer = function (userName, pinOnly) {
-  if (!userName) return window.openUserDrawerAdd();
-  return _origOpenUser(userName, pinOnly);
-};
+  n.disabled = false;
+  n.value = '';
+  resetPinField();
+  setVal('u-role', 'Staff');
+  setVal('u-active', 'Yes');
+  openBox('userOverlay', 'userDrawer');
+  n.focus();
+}
+function closeUserDrawer() { closeBox('userOverlay', 'userDrawer'); }
 
-window.closeUserDrawer = function () {
-  document.getElementById('userOverlay').classList.remove('open');
-  document.getElementById('userDrawer').classList.remove('open');
-};
-
-window.saveUser = function () {
+function saveUser() {
   var isEdit = !!document.getElementById('editUserName').value;
   var name = document.getElementById('u-name').value.trim();
   var pin = document.getElementById('u-pin').value.trim();
   var role = document.getElementById('u-role').value;
   var active = document.getElementById('u-active').value;
   if (!isEdit && !name) { window.UI.toast('Name is required.', 'err'); return; }
-  if (isEdit && pin && !/^\d{4}$/.test(pin)) { window.UI.toast('PIN must be 4 digits.', 'err'); return; }
+  if (pin && !/^\d{4}$/.test(pin)) { window.UI.toast('PIN must be 4 digits.', 'err'); return; }
   if (!isEdit && !/^\d{4}$/.test(pin)) { window.UI.toast('PIN must be 4 digits.', 'err'); return; }
   var action, payload;
   if (isEdit) {
@@ -627,39 +1310,12 @@ window.saveUser = function () {
     if (r.ok) { window.UI.toast(isEdit ? 'Staff member updated.' : 'Staff member added.', 'ok'); loadAll(); }
     else window.UI.toast(r.error || 'Failed to save.', 'err');
   });
-};
-
-// ── settings ──────────────────────────────────────────────────
-function populateSettings() {
-  var map = {
-    Store_Name: 's-storeName',
-    Store_Location: 's-storeLocation',
-    Opening_Time: 's-openingTime',
-    Closing_Time: 's-closingTime'
-  };
-  Object.keys(map).forEach(function (k) {
-    var el = document.getElementById(map[k]);
-    if (el && settings[k]) el.value = String(settings[k]).slice(0, 8);
-  });
 }
-window.saveSettings = function () {
-  var s = {
-    Store_Name: document.getElementById('s-storeName').value.trim(),
-    Store_Location: document.getElementById('s-storeLocation').value.trim(),
-    Opening_Time: document.getElementById('s-openingTime').value,
-    Closing_Time: document.getElementById('s-closingTime').value
-  };
-  window.DEEPA_API.post('updateSettings', { settings: s }).then(function (r) {
-    if (r.ok) window.UI.toast('Settings saved.', 'ok');
-    else window.UI.toast(r.error || 'Failed to save settings.', 'err');
-  });
-};
 
-// Show the user's role as it is in the Users sheet (Manager, HR, a custom
-// role…). A role that is not in the list is added as an option, so saving
-// the form (e.g. a PIN reset) never silently turns it into "Staff".
-// Only "Admin" opens the Dashboard / Admin page; every other role is a
-// normal checklist user.
+// Show the user's role as it is in the Users sheet (Manager, HR, a
+// custom role…). A role that is not in the list is added as an option,
+// so saving the form (e.g. a PIN reset) never silently turns it into
+// "Staff". Only "Admin" opens the Dashboard / Admin page.
 function setRoleSelect(role) {
   var el = document.getElementById('u-role');
   var r = String(role || '').trim() || 'Staff';
@@ -672,16 +1328,578 @@ function setRoleSelect(role) {
   el.value = r;
 }
 
-function setVal(id, val) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  if (el.tagName === 'SELECT') {
-    for (var i = 0; i < el.options.length; i++) {
-      if (el.options[i].value === String(val)) { el.selectedIndex = i; return; }
-    }
-    el.selectedIndex = 0;
-  } else el.value = val;
+document.getElementById('btnAddStaff').addEventListener('click', openUserDrawerAdd);
+document.getElementById('userCancel').addEventListener('click', closeUserDrawer);
+document.getElementById('userSave').addEventListener('click', saveUser);
+document.getElementById('userOverlay').addEventListener('click', closeUserDrawer);
+document.getElementById('u-pinToggle').addEventListener('click', function () {
+  var inp = document.getElementById('u-pin');
+  var show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  this.textContent = show ? 'Hide' : 'Show';
+  this.setAttribute('aria-pressed', show ? 'true' : 'false');
+});
+
+// ── overview: who is assigned, who finished, who missed ───────
+// Read-only. Uses the same getDashboard / getUsers data as the rest
+// of the page: one 7-day call (week strip + today), then one
+// single-day call per other day picked. Who a task belongs to is
+// worked out the same way the backend does it (tasksForUser):
+// "all" / empty = everyone, otherwise a staff name or a role.
+var ov = { date: '', cache: {}, week: null, view: 'person', status: '', q: '', role: '', seq: 0, err: '', open: {}, img: {} };
+
+function ovEl(id) { return document.getElementById(id); }
+function ovKey(r) { return r.state === 'PASS' ? 'done' : (r.state === 'FAIL' ? 'failed' : 'open'); }
+function ovOpenLabel(d) { return (d && d.outstandingLabel) || 'Pending'; }
+function ovE(s) { return window.UI.esc(s); }
+
+function ovChip(r, d) {
+  var k = ovKey(r);
+  if (k === 'done') return '<span class="st st-done">Done</span>';
+  if (k === 'failed') return '<span class="st st-failed">Failed</span>';
+  var lbl = ovOpenLabel(d);
+  return '<span class="st ' + (lbl === 'Missed' ? 'st-missed' : 'st-open') + '">' + ovE(lbl) + '</span>';
 }
+
+function ovWhen(r) {
+  if (!r.timestamp) return '';
+  var p = window.Dates.pretty(r.timestamp);
+  var i = p.indexOf(', ');
+  return i > -1 ? p.slice(i + 2) : '';
+}
+
+function ovAssign(r) {
+  var raw = String(r.assignedTo || 'all').toLowerCase();
+  var list = raw.split(/\s*[,;]\s*/).filter(function (x) { return x; });
+  var users = allUsers.filter(function (u) { return u.active; });
+  if (!list.length || list.indexOf('all') !== -1) return { everyone: true, users: users, labels: [] };
+  return {
+    everyone: false,
+    labels: list,
+    users: users.filter(function (u) {
+      return list.indexOf(String(u.name || '').toLowerCase()) !== -1
+        || list.indexOf(String(u.role || 'Staff').toLowerCase()) !== -1;
+    })
+  };
+}
+
+function ovAvClass(name) {
+  var h = 0, s = String(name || '');
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 6;
+  return 'av' + h;
+}
+
+// SVG ring: parts = [[count, cssClass], ...] out of total
+function ovRing(parts, total, size, stroke, centre) {
+  var r = (size - stroke) / 2, C = 2 * Math.PI * r, off = 0;
+  var segs = '';
+  if (total > 0) {
+    parts.forEach(function (p) {
+      if (!p[0]) return;
+      var len = p[0] / total * C;
+      segs += '<circle class="rg ' + p[1] + '" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke
+        + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>';
+      off += len;
+    });
+  }
+  return '<svg class="ring" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '" aria-hidden="true">'
+    + '<circle class="rg rg-track" cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" stroke-width="' + stroke + '"/>'
+    + segs + '</svg><span class="ring-c">' + centre + '</span>';
+}
+
+function ovInit() {
+  if (!ov.date) { ovLoad(window.Dates.today(), false); return; }
+  if (ov.cache[ov.date]) ovRender();
+}
+
+function ovLoad(date, force) {
+  var today = window.Dates.today();
+  if (!window.Dates.isValid(date) || date > today) date = today;
+  ov.date = date;
+  ov.err = '';
+  if (force) { ov.cache = {}; ov.week = null; }
+  var mySeq = ++ov.seq;
+  var jobs = [];
+  if (!ov.week) {
+    jobs.push(window.DEEPA_API.get('getDashboard', { dateFrom: window.Dates.addDays(today, -6), dateTo: today }).then(function (r) {
+      if (r && r.ok && r.dashboard) { ov.week = r.dashboard.trend || []; ov.cache[today] = r.dashboard; }
+      return r;
+    }));
+  }
+  if (date !== today && !ov.cache[date]) {
+    jobs.push(window.DEEPA_API.get('getDashboard', { dateFrom: date, dateTo: date }).then(function (r) {
+      if (r && r.ok && r.dashboard) ov.cache[date] = r.dashboard;
+      return r;
+    }));
+  }
+  if (!jobs.length) { ovRender(); return; }
+  ovRender();   // shows the loading state
+  Promise.all(jobs).then(function (rs) {
+    if (mySeq !== ov.seq) return;           // a newer pick replaced this one
+    if (!ov.cache[date]) {
+      var bad = null;
+      rs.forEach(function (r) { if (r && !r.ok && !bad) bad = r; });
+      ov.err = (bad && bad.error) || 'Could not load this day.';
+    }
+    ovRender();
+  });
+}
+
+function ovRoleOptions() {
+  var roles = [];
+  allUsers.forEach(function (u) {
+    var r = u.role || 'Staff';
+    if (u.active && roles.indexOf(r) === -1) roles.push(r);
+  });
+  roles.sort();
+  var sel = ovEl('ovRole');
+  var keep = ov.role;
+  sel.innerHTML = '<option value="">All roles</option>' + roles.map(function (r) {
+    return '<option value="' + ovE(r) + '">' + ovE(r) + '</option>';
+  }).join('');
+  if (keep && roles.indexOf(keep) !== -1) sel.value = keep; else { ov.role = ''; sel.value = ''; }
+}
+
+function ovRender() {
+  var today = window.Dates.today();
+  var d = ov.cache[ov.date];
+  var isToday = ov.date === today;
+  var dateInp = ovEl('ovDate');
+  dateInp.value = ov.date;
+  dateInp.max = today;
+  ovEl('ovNext').disabled = ov.date >= today;
+  ovEl('ovToday').disabled = isToday;
+  ovEl('ovTitle').textContent = isToday ? 'Today' : window.Dates.dayOfWeek(ov.date);
+  ovEl('ovSub').textContent = window.Dates.formatFull(ov.date)
+    + (isToday ? '' : ' \u00b7 tasks nobody submitted show as Missed');
+  document.querySelectorAll('[data-ovview]').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-ovview') === ov.view);
+  });
+  ovEl('ovRole').style.display = ov.view === 'person' ? '' : 'none';
+  ovRoleOptions();
+  ovRenderWeek();
+
+  var hero = ovEl('ovHero'), body = ovEl('ovBody');
+  if (!d) {
+    hero.innerHTML = '';
+    ovEl('ovSecs').innerHTML = '';
+    ovEl('ovAttn').innerHTML = '';
+    body.innerHTML = ov.err
+      ? '<div class="empty">' + ovE(ov.err) + '<br/><button type="button" class="btn sm" id="ovRetry" style="margin-top:10px">Try again</button></div>'
+      : '<div class="loading-block"><div class="spinner"></div><div class="lbl">Loading this day...</div></div>';
+    return;
+  }
+  var rows = d.detail || [];
+  rows.forEach(function (r) { r._as = ovAssign(r); });
+  hero.innerHTML = ovHero(d);
+  ovEl('ovSecs').innerHTML = ovSecCard(d);
+  ovEl('ovAttn').innerHTML = ovAttn(d, rows);
+  body.innerHTML = !rows.length
+    ? '<div class="empty">No tasks are due on this day.</div>'
+    : (ov.view === 'person' ? ovPersonView(d, rows) : (ov.view === 'photos' ? ovPhotoView(d, rows) : ovTaskView(d)));
+  ovHydrate();
+}
+
+// ── 7-day chart ──────────────────────────────────────────────
+function ovRenderWeek() {
+  var el = ovEl('ovWeek');
+  if (!ov.week || !ov.week.length) { el.innerHTML = ''; return; }
+  var today = window.Dates.today();
+  el.innerHTML = '<div class="ov-ct">Last 7 days <span>tap a day to open it</span></div><div class="wk-cols">'
+    + ov.week.map(function (t) {
+      var short = window.Dates.formatShort(t.date).split(' ');
+      var label = t.date === today ? 'Today' : short[0];
+      var sub = t.date === today ? short[0] + ' ' + short[1] : short[1];
+      var pct = t.assigned ? t.pct : 0;
+      var cls = !t.assigned ? 'none' : (!t.pending ? 'ok' : (t.date < today ? 'bad' : 'wait'));
+      var note;
+      if (!t.assigned) note = 'No tasks';
+      else if (!t.pending) note = 'Complete';
+      else note = t.pending + (t.date < today ? ' missed' : ' pending');
+      return '<button type="button" class="wk wk-' + cls + (t.date === ov.date ? ' on' : '') + '" data-ovday="' + ovE(t.date) + '">'
+        + '<span class="wk-p">' + (t.assigned ? pct + '%' : '\u2013') + '</span>'
+        + '<span class="wk-track"><i style="height:' + Math.max(pct, t.assigned ? 4 : 0) + '%"></i></span>'
+        + '<span class="wk-d">' + ovE(label) + '</span>'
+        + '<span class="wk-s">' + ovE(sub) + '</span>'
+        + '<span class="wk-n">' + ovE(note) + '</span></button>';
+    }).join('') + '</div>';
+}
+
+// ── hero: ring + headline tiles ──────────────────────────────
+function ovHero(d) {
+  var h = d.headline || {};
+  var a = h.assigned || 0;
+  if (!a) return '';
+  var done = h.passed || 0, fail = h.failed || 0, open = h.pending || 0;
+  var lbl = ovOpenLabel(d), missed = lbl === 'Missed';
+  var staff = allUsers.filter(function (u) { return u.active; }).length;
+  var verdict, hint;
+  if (!open && !fail) { verdict = 'Everything is done'; hint = 'All ' + a + ' tasks were submitted and passed.'; }
+  else {
+    var bits = [];
+    if (fail) bits.push(fail + ' failed');
+    if (open) bits.push(open + ' ' + lbl.toLowerCase());
+    verdict = missed ? 'Some tasks were not done' : 'Work still in progress';
+    hint = bits.join(' \u00b7 ') + ' out of ' + a + ' tasks';
+  }
+  function tile(key, label, n, cls) {
+    return '<button type="button" class="kpi ' + cls + (ov.status === key ? ' on' : '') + '" data-ovst="' + key + '">'
+      + '<span class="kpi-n">' + n + '</span><span class="kpi-l">' + ovE(label) + '</span></button>';
+  }
+  return '<div class="ov-hero">'
+    + '<div class="ov-ring">' + ovRing([[done, 'rg-d'], [fail, 'rg-f'], [open, missed ? 'rg-m' : 'rg-o']], a, 132, 13,
+      '<b>' + (h.pct || 0) + '<small>%</small></b><em>submitted</em>') + '</div>'
+    + '<div class="ov-hero-txt"><div class="ov-eyebrow">' + ovE(ov.date === window.Dates.today() ? 'Today\u2019s checklist' : 'Checklist for ' + window.Dates.dayOfWeek(ov.date)) + '</div>'
+    + '<div class="ov-verdict">' + ovE(verdict) + '</div><div class="ov-hint">' + ovE(hint) + '</div>'
+    + '<div class="ov-staff">' + staff + ' active staff</div></div>'
+    + '<div class="ov-kpis">' + tile('', 'All tasks', a, 'k-all') + tile('done', 'Done', done, 'k-done')
+    + tile('failed', 'Failed', fail, 'k-failed') + tile('open', lbl, open, missed ? 'k-missed' : 'k-open') + '</div>'
+    + '</div>';
+}
+
+// ── section progress ─────────────────────────────────────────
+function ovSecCard(d) {
+  var secs = (d.sections || []).filter(function (s) { return (s.tasks || []).length; });
+  if (!secs.length) return '';
+  var missed = ovOpenLabel(d) === 'Missed';
+  return '<div class="ov-ct">Progress by section</div>' + secs.map(function (s) {
+    var c = { done: 0, failed: 0, open: 0 };
+    (s.tasks || []).forEach(function (r) { c[ovKey(r)]++; });
+    var t = (s.tasks || []).length;
+    var pct = Math.round((c.done + c.failed) / t * 100);
+    return '<div class="sb"><div class="sb-top"><span class="sb-n">' + ovE(s.section) + '</span>'
+      + '<span class="sb-v">' + (c.done + c.failed) + '/' + t + '</span></div>'
+      + '<div class="bar"><i class="b-d" style="width:' + (c.done / t * 100) + '%"></i><i class="b-f" style="width:' + (c.failed / t * 100) + '%"></i></div>'
+      + (pct === 100 && !c.failed ? '' : '') + '</div>';
+  }).join('');
+}
+
+// ── needs attention ──────────────────────────────────────────
+function ovAttn(d, rows) {
+  var bad = rows.filter(function (r) { return ovKey(r) !== 'done'; });
+  if (!bad.length) return '';
+  bad.sort(function (x, y) { return (ovKey(x) === 'failed' ? 0 : 1) - (ovKey(y) === 'failed' ? 0 : 1); });
+  var shown = bad.slice(0, 5);
+  return '<div class="ov-card ov-attn"><div class="ov-ct">Needs attention <span class="ov-badge">' + bad.length + '</span></div>'
+    + shown.map(function (r) {
+      return '<div class="at-row">' + ovChip(r, d)
+        + '<div class="at-main"><div class="pt-name">' + ovE(r.taskName) + '</div><div class="pt-sec">' + ovE(r.section) + '</div></div>'
+        + '<div class="whos">' + ovWhoChips(r) + '</div></div>';
+    }).join('')
+    + (bad.length > shown.length ? '<button type="button" class="at-more" data-ovmore="1">See all ' + bad.length + ' in task view &rsaquo;</button>' : '')
+    + '</div>';
+}
+
+function ovStatusOk(r) { return !ov.status || ovKey(r) === ov.status; }
+function ovTaskHit(r, q) { return (String(r.taskName) + ' ' + String(r.section)).toLowerCase().indexOf(q) !== -1; }
+
+function ovByLine(r, me) {
+  var k = ovKey(r);
+  if (k === 'open') return '';
+  var who = r.staffName || 'Unknown';
+  var t = ovWhen(r);
+  var text = (me && who === me) ? 'Submitted' : 'Submitted by ' + ovE(who);
+  return '<div class="by">' + text + (t ? ' at ' + ovE(t) : '') + '</div>';
+}
+function ovRemarks(r) {
+  return r.remarks ? '<div class="rmk">Remarks: ' + ovE(r.remarks) + '</div>' : '';
+}
+
+// ── photos ───────────────────────────────────────────────────
+function ovRefs(r) {
+  return String(r.photoRef || '').split(',').map(function (x) { return x.trim(); })
+    .filter(function (x) { return /^[A-Za-z0-9_-]{10,}$/.test(x); }).slice(0, 5);
+}
+function ovThumbs(r) {
+  var refs = ovRefs(r);
+  if (!refs.length) return '';
+  return '<div class="ph-ths">' + refs.map(function (id) {
+    return '<button type="button" class="ov-th" data-file="' + ovE(id) + '" aria-label="Open photo"></button>';
+  }).join('') + '</div>';
+}
+
+var ovQ = [], ovBusy = 0, ovIO = null;
+function ovSetImg(box, url) {
+  box.classList.remove('ld', 'err');
+  box.innerHTML = '<img alt="Task photo"/>';
+  box.querySelector('img').src = url;
+}
+function ovFetchOne(box) {
+  var id = box.getAttribute('data-file');
+  if (ov.img[id]) { ovSetImg(box, ov.img[id]); return Promise.resolve(); }
+  box.classList.add('ld');
+  return window.DEEPA_API.photoUrl(id).then(function (url) {
+    ov.img[id] = url;
+    if (box.isConnected) ovSetImg(box, url);
+  }).catch(function () {
+    box.classList.remove('ld');
+    box.classList.add('err');
+    box.textContent = 'Retry';
+  }).then(function () { box._q = 0; });
+}
+function ovPump() {
+  while (ovBusy < 3 && ovQ.length) {
+    var box = ovQ.shift();
+    if (!box.isConnected) { box._q = 0; continue; }
+    ovBusy++;
+    ovFetchOne(box).then(function () { ovBusy--; ovPump(); });
+  }
+}
+function ovEnqueue(box) {
+  if (box._q || box.querySelector('img')) return;
+  box._q = 1; ovQ.push(box); ovPump();
+}
+function ovHydrate() {
+  var boxes = ovEl('ovBody').querySelectorAll('.ov-th');
+  if (!boxes.length) return;
+  if (!ovIO && 'IntersectionObserver' in window) {
+    ovIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting) { ovIO.unobserve(e.target); ovEnqueue(e.target); }
+      });
+    }, { rootMargin: '240px' });
+  }
+  Array.prototype.forEach.call(boxes, function (box) {
+    var id = box.getAttribute('data-file');
+    if (ov.img[id]) { ovSetImg(box, ov.img[id]); return; }
+    if (ovIO) ovIO.observe(box); else ovEnqueue(box);
+  });
+}
+
+function ovPersonRow(r, d, me) {
+  return '<li class="pt-row">' + ovChip(r, d)
+    + '<div class="pt-main"><div class="pt-name">' + ovE(r.taskName) + '</div>'
+    + '<div class="pt-sec">' + ovE(r.section) + '</div>'
+    + ovByLine(r, me) + ovRemarks(r) + ovThumbs(r) + '</div></li>';
+}
+
+function ovPersonView(d, rows) {
+  var q = ov.q.toLowerCase();
+  var cards = [];
+  allUsers.forEach(function (u) {
+    if (!u.active) return;
+    var role = u.role || 'Staff';
+    if (ov.role && role !== ov.role) return;
+    var mine = rows.filter(function (r) {
+      return r._as.users.some(function (x) { return x.name === u.name; });
+    });
+    var nameHit = !q || String(u.name || '').toLowerCase().indexOf(q) !== -1;
+    var shown = mine.filter(function (r) { return ovStatusOk(r) && (nameHit || ovTaskHit(r, q)); });
+    if ((q || ov.status) && !shown.length) return;
+    var c = { done: 0, failed: 0, open: 0 };
+    mine.forEach(function (r) { c[ovKey(r)]++; });
+    cards.push({ u: u, role: role, mine: mine, shown: shown, c: c });
+  });
+  cards.sort(function (a, b) {
+    return b.c.open - a.c.open || b.c.failed - a.c.failed || String(a.u.name).localeCompare(String(b.u.name));
+  });
+
+  var html = '';
+  var orphans = rows.filter(function (r) {
+    return !r._as.everyone && !r._as.users.length && ovStatusOk(r) && (!q || ovTaskHit(r, q));
+  });
+  if (orphans.length) {
+    html += '<div class="pc warn"><div class="pc-top"><div class="pc-name">No active staff assigned</div>'
+      + '<div class="pc-sub">These tasks are assigned to a role or name with nobody active in it.</div></div>'
+      + '<ul class="pt">' + orphans.map(function (r) {
+        return '<li class="pt-row">' + ovChip(r, d) + '<div class="pt-main"><div class="pt-name">' + ovE(r.taskName)
+          + '</div><div class="pt-sec">Assigned to: ' + ovE(r.assignedTo) + '</div>' + ovByLine(r, '') + '</div></li>';
+      }).join('') + '</ul></div>';
+  }
+  if (!cards.length && !orphans.length) {
+    return '<div class="empty">' + (allUsers.length ? 'Nobody matches this filter.' : 'The staff list could not be loaded.') + '</div>';
+  }
+  var lbl = ovOpenLabel(d), missed = lbl === 'Missed';
+  html += '<div class="pgrid">' + cards.map(function (k) {
+    var total = k.mine.length, c = k.c, answered = c.done + c.failed;
+    var defOpen = !!(q || ov.status);
+    var isOpen = ov.open.hasOwnProperty(k.u.name) ? ov.open[k.u.name] : defOpen;
+    var tone = !total ? 'none' : (c.failed ? 'bad' : (c.open ? (missed ? 'miss' : 'wait') : 'ok'));
+    var flags = '';
+    if (c.failed) flags += '<span class="st st-failed">' + c.failed + ' failed</span>';
+    if (c.open) flags += '<span class="st ' + (missed ? 'st-missed' : 'st-open') + '">' + c.open + ' ' + ovE(lbl.toLowerCase()) + '</span>';
+    if (total && !c.open && !c.failed) flags += '<span class="st st-done">All done</span>';
+    var pct = total ? Math.round(answered / total * 100) : 0;
+    return '<details class="pc t-' + tone + '" data-pname="' + ovE(k.u.name) + '"' + (isOpen ? ' open' : '') + '>'
+      + '<summary><span class="u-avatar ' + ovAvClass(k.u.name) + '" aria-hidden="true">' + ovE(String(k.u.name || '?').slice(0, 1).toUpperCase()) + '</span>'
+      + '<span class="pc-who"><span class="pc-name">' + ovE(k.u.name) + '</span><span class="pc-sub">' + ovE(k.role) + '</span>'
+      + '<span class="pc-count">' + (total ? '<b>' + answered + '</b> of ' + total + ' submitted' : 'Nothing assigned') + '</span></span>'
+      + '<span class="pc-ring">' + ovRing([[c.done, 'rg-d'], [c.failed, 'rg-f']], total, 52, 6, total ? '<b>' + pct + '%</b>' : '<b>\u2013</b>') + '</span>'
+      + (flags ? '<span class="pc-flags">' + flags + '</span>' : '')
+      + '</summary>'
+      + (k.shown.length
+        ? '<ul class="pt">' + k.shown.map(function (r) { return ovPersonRow(r, d, k.u.name); }).join('') + '</ul>'
+        : '<div class="pc-none">' + (total ? 'No tasks in this filter.' : 'No tasks are assigned to this person on this day.') + '</div>')
+      + '</details>';
+  }).join('') + '</div>';
+  return html;
+}
+
+function ovWhoChips(r) {
+  var as = r._as, did = String(r.staffName || '');
+  var users = as.users;
+  if (as.everyone && users.length > 4) return '<span class="who">Everyone (' + users.length + ')</span>';
+  if (!users.length) {
+    return as.everyone ? '<span class="who none">No active staff</span>'
+      : '<span class="who none">No active staff in ' + ovE(as.labels.join(', ')) + '</span>';
+  }
+  var out = users.slice(0, 6).map(function (u) {
+    return '<span class="who' + (u.name === did ? ' did' : '') + '">' + ovE(u.name) + '</span>';
+  }).join('');
+  if (users.length > 6) out += '<span class="who">+' + (users.length - 6) + ' more</span>';
+  return out;
+}
+
+function ovTaskView(d) {
+  var q = ov.q.toLowerCase();
+  var html = '';
+  var lbl = ovOpenLabel(d);
+  (d.sections || []).forEach(function (sec) {
+    var all = sec.tasks || [];
+    all.forEach(function (r) { r._as = ovAssign(r); });
+    var list = all.filter(function (r) {
+      if (!ovStatusOk(r)) return false;
+      if (!q) return true;
+      return ovTaskHit(r, q) || r._as.users.some(function (u) { return String(u.name || '').toLowerCase().indexOf(q) !== -1; });
+    });
+    if (!list.length) return;
+    var c = { done: 0, failed: 0, open: 0 };
+    all.forEach(function (r) { c[ovKey(r)]++; });
+    var t = all.length || 1;
+    html += '<section class="sc"><div class="sc-head"><span class="sc-name">' + ovE(sec.section) + '</span>'
+      + '<span class="sc-n">' + (sec.submitted || 0) + ' of ' + (sec.assigned || 0) + ' submitted</span>'
+      + '<span class="bar sm"><i class="b-d" style="width:' + (c.done / t * 100) + '%"></i><i class="b-f" style="width:' + (c.failed / t * 100) + '%"></i></span></div>'
+      + list.map(function (r) {
+        return '<div class="tk-row">' + ovChip(r, d)
+          + '<div class="tk-main"><div class="pt-name">' + ovE(r.taskName) + '</div>' + ovRemarks(r) + ovThumbs(r) + '</div>'
+          + '<div class="tk-who"><div class="whos">' + ovWhoChips(r) + '</div>'
+          + (ovKey(r) === 'open'
+            ? '<div class="by ' + (lbl === 'Missed' ? 'miss' : 'wait') + '">' + (lbl === 'Missed' ? 'Nobody submitted this' : 'Waiting for submission') + '</div>'
+            : ovByLine(r, '')) + '</div></div>';
+      }).join('') + '</section>';
+  });
+  return html || '<div class="empty">Nothing matches this filter.</div>';
+}
+
+// photo wall: every photo submitted on the day, grouped by section
+function ovPhotoView(d, rows) {
+  var q = ov.q.toLowerCase();
+  var by = {}, order = [], total = 0;
+  rows.forEach(function (r) {
+    var refs = ovRefs(r);
+    if (!refs.length || !ovStatusOk(r)) return;
+    if (q && !(ovTaskHit(r, q) || String(r.staffName || '').toLowerCase().indexOf(q) !== -1)) return;
+    var s = r.section || 'Other';
+    if (!by[s]) { by[s] = []; order.push(s); }
+    by[s].push({ r: r, refs: refs });
+    total += refs.length;
+  });
+  if (!total) return '<div class="empty">No photos were submitted on this day.</div>';
+  return '<div class="ph-count">' + total + ' photo' + (total === 1 ? '' : 's') + ' submitted</div>'
+    + order.map(function (s) {
+      return '<section class="sc"><div class="sc-head"><span class="sc-name">' + ovE(s) + '</span></div><div class="pw">'
+        + by[s].map(function (it) {
+          var t = ovWhen(it.r);
+          return it.refs.map(function (id) {
+            return '<figure class="pw-i"><button type="button" class="ov-th big" data-file="' + ovE(id) + '" aria-label="Open photo"></button>'
+              + '<figcaption><b>' + ovE(it.r.taskName) + '</b><span>' + ovE(it.r.staffName || 'Unknown') + (t ? ' \u00b7 ' + ovE(t) : '') + '</span></figcaption></figure>';
+          }).join('');
+        }).join('') + '</div></section>';
+    }).join('');
+}
+
+ovEl('ovWeek').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ovday]');
+  if (b) ovLoad(b.getAttribute('data-ovday'), false);
+});
+ovEl('ovHero').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ovst]');
+  if (!b) return;
+  var k = b.getAttribute('data-ovst');
+  ov.status = (ov.status === k) ? '' : k;
+  ovRender();
+});
+ovEl('ovAttn').addEventListener('click', function (e) {
+  if (!e.target.closest('[data-ovmore]')) return;
+  ov.view = 'task'; ov.status = '';
+  ovRender();
+  ovEl('ovBody').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+ovEl('ovBody').addEventListener('click', function (e) {
+  if (e.target.closest('#ovRetry')) { ovLoad(ov.date, true); return; }
+  var box = e.target.closest('.ov-th');
+  if (!box) return;
+  var img = box.querySelector('img');
+  if (img) { openPhoto(img.src); return; }
+  if (box.classList.contains('err')) { box.classList.remove('err'); box.textContent = ''; }
+  ovEnqueue(box);
+});
+// remember which person cards the admin opened or closed (toggle does not bubble)
+ovEl('ovBody').addEventListener('toggle', function (e) {
+  var n = e.target && e.target.getAttribute && e.target.getAttribute('data-pname');
+  if (n) ov.open[n] = e.target.open;
+}, true);
+document.querySelectorAll('[data-ovview]').forEach(function (b) {
+  b.addEventListener('click', function () { ov.view = b.getAttribute('data-ovview'); ovRender(); });
+});
+ovEl('ovSearch').addEventListener('input', function () { ov.q = this.value.trim(); ovRender(); });
+ovEl('ovRole').addEventListener('change', function () { ov.role = this.value; ovRender(); });
+ovEl('ovDate').addEventListener('change', function () { if (this.value) ovLoad(this.value, false); });
+ovEl('ovPrev').addEventListener('click', function () { ovLoad(window.Dates.addDays(ov.date, -1), false); });
+ovEl('ovNext').addEventListener('click', function () { ovLoad(window.Dates.addDays(ov.date, 1), false); });
+ovEl('ovToday').addEventListener('click', function () { ovLoad(window.Dates.today(), false); });
+ovEl('ovRefresh').addEventListener('click', function () { ovLoad(ov.date, true); });
+
+// ── settings ──────────────────────────────────────────────────
+function populateSettings() {
+  var map = {
+    Store_Name: 's-storeName',
+    Store_Location: 's-storeLocation',
+    Opening_Time: 's-openingTime',
+    Closing_Time: 's-closingTime'
+  };
+  Object.keys(map).forEach(function (k) {
+    var el = document.getElementById(map[k]);
+    if (el && settings[k]) el.value = String(settings[k]);
+  });
+  if (settings.Store_Name) {
+    document.getElementById('setSub').textContent =
+      settings.Store_Name + ' · store hours and details used by the checklist.';
+  }
+}
+function saveSettings() {
+  var btn = document.getElementById('btnSaveSettings');
+  var s = {
+    Store_Name: document.getElementById('s-storeName').value.trim(),
+    Store_Location: document.getElementById('s-storeLocation').value.trim(),
+    Opening_Time: document.getElementById('s-openingTime').value,
+    Closing_Time: document.getElementById('s-closingTime').value
+  };
+  btn.disabled = true;
+  window.DEEPA_API.post('updateSettings', { settings: s }).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) {
+      btn.textContent = 'Saved ✓';
+      window.UI.toast('Settings saved.', 'ok');
+      setTimeout(function () { btn.textContent = '✓ Save Settings'; }, 2000);
+    } else {
+      window.UI.toast(r.error || 'Failed to save settings.', 'err');
+    }
+  });
+}
+document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
+
+// ── escape closes whatever is open ────────────────────────────
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape' && e.keyCode !== 27) return;
+  closeTaskDrawer();
+  closeUserDrawer();
+  closePhotoModal();
+  closeRowMenu();
+});
+
+// ── first paint: open the tab named in the hash (#staff = users) ─
+showTab(keyForHash(location.hash));
 
 })();
 </script>
