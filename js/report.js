@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-//  MPS Silks — staff PDF report (A4, generated in the browser)
+//  Deepa Silks — staff PDF report (A4, generated in the browser)
 //
 //  buildReportData(checklistResponse, staff, now) is PURE (no DOM,
 //  no network) and is covered by tests/report.test.js.
@@ -10,7 +10,9 @@
 //  • A4 portrait, standard PDF fonts only (no font files to ship).
 //  • Words, never glyphs: statuses say "OK / Failed / Pending" (and
 //    are also coloured), so the report survives greyscale printing.
-//  • Maroon #7B1E28 + gold #C9972C, the MPS Silks palette.
+//  • Red #B5122A + navy #0F2237 + cream, the Deepa Silks palette.
+//  • The Tamil tagline "தீப வணக்கம்" is drawn by the BROWSER onto a
+//    canvas and embedded as an image (jsPDF cannot shape Tamil text).
 //  • A footer with page numbers runs on EVERY page.
 // ════════════════════════════════════════════════════════════════
 (function (global) {
@@ -134,7 +136,7 @@
     var store = res.store || {};
     var header = {
       title: 'Store Operations Checklist Report',
-      storeName: safeText(store.name || 'MPS Silks'),
+      storeName: safeText(store.name || 'Deepa Silks'),
       storeLocation: safeText(store.location || ''),
       staffName: safeText(s.name || res.name || ''),
       role: safeText(s.role || res.role || ''),
@@ -260,6 +262,45 @@
     });
   }
 
+  // The Deepa tagline under the store name in the header band. Standard PDF
+  // fonts have no Tamil glyphs and jsPDF does no complex-script shaping, so
+  // the browser draws it (correct Tamil joining) onto a transparent canvas
+  // and we embed that as a PNG. Waits briefly for the web font
+  // (Noto Serif Tamil) and falls back to the system Tamil font.
+  // Returns { url, w, h } (pixels) or null on any failure → tagline skipped.
+  var TAGLINE = 'தீப வணக்கம்';
+  function taglineImage(color) {
+    return new Promise(function (resolve) {
+      if (typeof document === 'undefined') { resolve(null); return; }
+      var FONT = '600 64px "Noto Serif Tamil", "Latha", "Nirmala UI", "Tamil Sangam MN", serif';
+      var ready = Promise.resolve();
+      try {
+        if (document.fonts && document.fonts.load) {
+          ready = Promise.race([
+            document.fonts.load(FONT, TAGLINE).catch(function () {}),
+            new Promise(function (r) { setTimeout(r, 1500); })
+          ]);
+        }
+      } catch (e) { /* no font loading API → system font */ }
+      ready.then(function () {
+        try {
+          var c = document.createElement('canvas');
+          var ctx = c.getContext('2d');
+          ctx.font = FONT;
+          var w = Math.ceil(ctx.measureText(TAGLINE).width) + 12;
+          if (!w || w < 20) { resolve(null); return; }
+          c.width = w; c.height = 96;
+          ctx = c.getContext('2d');                       // resizing resets state
+          ctx.font = FONT;
+          ctx.fillStyle = color || '#FFF8E7';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(TAGLINE, 6, 48);
+          resolve({ url: c.toDataURL('image/png'), w: c.width, h: c.height });
+        } catch (e) { resolve(null); }
+      });
+    });
+  }
+
   // Photo thumbs are re-compressed small so the PDF stays email/phone friendly.
   function shrinkPhoto(dataUrl) {
     return new Promise(function (resolve) {
@@ -322,19 +363,20 @@
       });
       return Promise.all([
         loader ? fetchPhotos(refs, loader, onProgress) : Promise.resolve({}),
-        toDataUrl('images/mps-logo.png'),      // MPS header logo (left)
-        toDataUrl('images/cb-logo.png')        // Consulting & Beyond header logo (right, optional)
+        toDataUrl('images/deepa-logo.png'),    // Deepa header logo (left, on a white chip)
+        toDataUrl('images/cb-logo.png'),       // Consulting & Beyond header logo (right, optional)
+        taglineImage('#FCF4E1')                // "தீப வணக்கம்" under the store name (optional)
       ]).then(function (r) {
-        // The header band is maroon, so the dark artwork is recoloured white
+        // The header band is red, so the dark artwork is recoloured white
         // at runtime; if anything fails we simply ship no Consulting & Beyond logo.
         return whiteLogo(r[2]).then(function (white) {
-          return { photos: r[0], mps: r[1], cb: white };
+          return { photos: r[0], deepa: r[1], cb: white, tagline: r[3] };
         });
       });
     }).then(function (assets) {
       onProgress('Preparing PDF...');
       return renderPdf(jsPdfCtor, data, assets, onProgress).then(function (pdf) {
-        var name = 'MPS_Silks_Checklist_' +
+        var name = 'Deepa_Silks_Checklist_' +
           (data.header.staffName || 'Staff').replace(/[^\w-]+/g, '_') + '_' +
           (data.header.reportDate || (new Date().toISOString().slice(0, 10))) + '.pdf';
         savePdf(pdf, name);
@@ -347,7 +389,7 @@
     });
   }
 
-  // ── Hindi / other scripts ─────────────────────────────────
+  // ── Tamil / Hindi / other scripts ─────────────────────────────────
   // jsPDF's built-in fonts only cover Latin, so Devanagari came out as
   // garbage. Text that needs another script is drawn by the BROWSER (which
   // shapes it correctly, using the phone's or PC's own font) onto a canvas
@@ -361,7 +403,7 @@
       o = o || {};
       var px = (o.pt || 8.5) * 0.3528 * PX_MM;
       var lhPx = (o.lh || 4.8) * PX_MM;
-      var font = (o.bold ? 'bold ' : '') + px + 'px Helvetica, Arial, "Noto Sans Devanagari", "Nirmala UI", "Devanagari Sangam MN", Mangal, sans-serif';
+      var font = (o.bold ? 'bold ' : '') + px + 'px Helvetica, Arial, "Noto Sans Tamil", "Noto Serif Tamil", "Nirmala UI", Latha, "Tamil Sangam MN", "Noto Sans Devanagari", "Devanagari Sangam MN", Mangal, sans-serif';
       var maxW = Math.ceil(widthMm * PX_MM);
       var c = document.createElement('canvas');
       c.width = maxW; c.height = 10;
@@ -400,10 +442,11 @@
     var W = 210, H = 297, ML = 14, MR = 14, CW = W - ML - MR;
     var FOOT = 16;                       // reserved strip at the bottom
     var maxY = H - FOOT;
-    var MAROON = [123, 30, 40], GOLD = [201, 151, 44];
-    var GREEN = [30, 107, 58], RED = [179, 38, 30], AMBER = [176, 110, 10];
-    var INK = [40, 36, 34], INK60 = [112, 106, 100], CREAM = [255, 248, 231];
-    var IVORY = [250, 246, 237], LINE = [226, 217, 200];
+    // Deepa palette: MAROON = brand red #B5122A, GOLD = navy accent #0F2237.
+    var MAROON = [181, 18, 42], GOLD = [15, 34, 55];
+    var GREEN = [30, 107, 58], RED = [211, 48, 42], AMBER = [176, 110, 10];
+    var INK = [42, 26, 28], INK60 = [112, 104, 102], CREAM = [255, 248, 231];
+    var IVORY = [252, 246, 234], LINE = [234, 220, 198];
 
     // The photo thumbs, shrunk once, keyed by file id.
     var thumbs = {};
@@ -444,8 +487,20 @@
         }
       }
 
+      // Deepa logo is red artwork, so it sits on a small white chip on the red band.
       var tx = ML;
-      if (assets.mps && addImage(doc, assets.mps, ML, 6, 18, 18)) tx = ML + 22;
+      if (assets.deepa) {
+        var lgH = 20, lgW = 16.4;                         // logo is portrait (≈ 0.82 : 1)
+        try {
+          var ld = doc.getImageProperties(assets.deepa);
+          if (ld && ld.width && ld.height) lgW = lgH * ld.width / ld.height;
+        } catch (e) { /* keep the default ratio */ }
+        if (lgW > 0 && lgW < 30) {
+          doc.setFillColor(255, 255, 255);
+          doc.roundedRect(ML, 3, lgW + 3, lgH + 4, 2, 2, 'F');
+          if (addImage(doc, assets.deepa, ML + 1.5, 5, lgW, lgH)) tx = ML + lgW + 3 + 5;
+        }
+      }
       doc.setTextColor(255, 248, 231);
       doc.setFont('helvetica', 'bold');
       var titleSize = 15;
@@ -459,8 +514,13 @@
       doc.text(title, tx, 13);
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9.5);
-      doc.setTextColor(226, 200, 140);
+      doc.setTextColor(252, 232, 214);
       doc.text(safeText(data.header.storeName + (data.header.storeLocation ? ' - ' + data.header.storeLocation : '')), tx, 19.5);
+      // "தீப வணக்கம்" — browser-drawn image, 5 mm tall, under the store name.
+      if (assets.tagline && assets.tagline.w && assets.tagline.h) {
+        var tgH = 5, tgW = tgH * assets.tagline.w / assets.tagline.h;
+        if (tgW < (cbRight - tx)) addImage(doc, assets.tagline.url, tx - 0.6, 21.2, tgW, tgH);
+      }
       y = 36;
 
       // ── who / when box ─────────────────────────────────────
@@ -671,7 +731,7 @@
 
       // ── footer on EVERY page: text only, no logo ───────────
       var pages = doc.getNumberOfPages();
-      var footerLeft = 'MPS Silks Store Operations Checklist - ' +
+      var footerLeft = 'Deepa Silks Store Operations Checklist - ' +
         (data.header.staffName || '-') + ' - ' + (data.header.reportDate || '-');
       for (var p = 1; p <= pages; p++) {
         doc.setPage(p);
@@ -708,13 +768,14 @@
     }
   }
 
-  global.MPSReport = {
+  global.DeepaReport = {
     buildReportData: buildReportData,
     downloadReport: downloadReport,
     prettyStamp: prettyStamp,
     photoStamp: photoStamp,
     safeText: safeText,
     imgFormat: imgFormat,
-    whiteLogo: whiteLogo
+    whiteLogo: whiteLogo,
+    taglineImage: taglineImage
   };
 })(typeof window !== 'undefined' ? window : globalThis);

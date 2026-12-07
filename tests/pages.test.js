@@ -15,12 +15,14 @@ test('all four pages exist', () => {
   PAGES.forEach((p) => assert.ok(fs.existsSync(path.join(ROOT, p)), p + ' missing'));
 });
 
-test('no BSC branding, endpoints, credentials or data references anywhere in the app', () => {
+test('no BSC / MPS branding, endpoints, credentials or data references anywhere in the app', () => {
   const banned = [
     // brand words
     /bsc/i, /bsctextiles/i, /workers\.dev/i, /C&\s?B/i, /Niranthar/i, /BSCCANDB/i,
+    // MPS Silks leftovers (this app was cloned from the MPS Silks build)
+    /\bMPS/, /\bmps[-_]/i, /mpsilks/i, /\bKGF\b/,
     // shape-based patterns only (no real IDs live in this repository);
-    // crafted so our own placeholders (<SHEET_ID>, __MPS_API_ENDPOINT__)
+    // crafted so our own placeholders (<SHEET_ID>, __DEEPA_API_ENDPOINT__)
     // and example URLs cannot match:
     /\b1[A-Za-z0-9_-]{43}\b/i,                            // Google spreadsheet-ID shape (44 chars)
     /drive\.google\.com\/folders\/[A-Za-z0-9_-]{20,}/i,   // Drive folder URL shape
@@ -51,18 +53,18 @@ test('no BSC branding, endpoints, credentials or data references anywhere in the
     });
   }
   assert.deepStrictEqual(offenders, [],
-    'BSC leftovers found:\n' + offenders.join('\n'));
+    'BSC / MPS leftovers found:\n' + offenders.join('\n'));
 });
 
-test('branding: every page is titled MPS Silks, loads the theme and the logo', () => {
+test('branding: every page is titled Deepa Silks, loads the theme and the logo', () => {
   PAGES.forEach((p) => {
     const src = read(p);
-    assert.match(src, /<title>[^<]*MPS Silks/i, p + ' title');
-    assert.match(src, /images\/mps-logo\.png/, p + ' logo');
+    assert.match(src, /<title>[^<]*Deepa Silks/i, p + ' title');
+    assert.match(src, /images\/deepa-logo\.png/, p + ' logo');
     assert.match(src, /css\/theme\.css/, p + ' theme css');
     assert.match(src, /rel="icon"/, p + ' favicon');
   });
-  assert.ok(fs.existsSync(path.join(ROOT, 'images', 'mps-logo.png')), 'logo file missing');
+  assert.ok(fs.existsSync(path.join(ROOT, 'images', 'deepa-logo.png')), 'logo file missing');
 });
 
 test('frontend wiring: config, auth, api on every data-driven page', () => {
@@ -76,7 +78,7 @@ test('frontend wiring: config, auth, api on every data-driven page', () => {
 });
 
 test('every routed action has a handler function', () => {
-  const src = read('backend/MPS_BACKEND.gs');
+  const src = read('backend/DEEPA_BACKEND.gs');
   const re = /case '(\w+)':\s*result = (?:admin_\(\s*p\s*,\s*)?(\w+)/g;
   const missing = [];
   let count = 0, m;
@@ -93,7 +95,7 @@ test('every routed action has a handler function', () => {
 });
 
 test('admin task actions exist and are lock-protected', () => {
-  const src = read('backend/MPS_BACKEND.gs');
+  const src = read('backend/DEEPA_BACKEND.gs');
   ['actionAddTask', 'actionUpdateTask', 'actionToggleTask', 'actionDeleteTask'].forEach((fn) => {
     const at = src.indexOf('function ' + fn + '(');
     assert.ok(at !== -1, fn + ' missing');
@@ -133,7 +135,7 @@ test('login page has an on-screen submit for phones (PINs shorter than max)', ()
   assert.match(src, /id="goBtn"/, 'visible Sign in button required');
   assert.match(src, /goBtn.*addEventListener\('click'/s, 'button must trigger validate()');
   assert.match(src, /go\.disabled = pin\.length < PIN_MIN/, 'enable only at min PIN length');
-  // validate() posts through MPS_API — the client must be loaded before it
+  // validate() posts through DEEPA_API — the client must be loaded before it
   assert.match(src, /src="js\/api\.js"/, 'index.html must load js/api.js');
   const apiAt = src.indexOf('src="js/api.js"');
   const cfgAt = src.indexOf('src="js/config.js"');
@@ -146,8 +148,8 @@ test('pinLength is exactly { min: 4, max: 4 }', () => {
   // its dot count, cap and auto-submit from this object.
   const windowStub = {};
   new Function('window', read('js/config.js'))(windowStub);
-  assert.ok(windowStub.MPS_CONFIG, 'js/config.js must set window.MPS_CONFIG');
-  assert.deepStrictEqual(windowStub.MPS_CONFIG.pinLength, { min: 4, max: 4 });
+  assert.ok(windowStub.DEEPA_CONFIG, 'js/config.js must set window.DEEPA_CONFIG');
+  assert.deepStrictEqual(windowStub.DEEPA_CONFIG.pinLength, { min: 4, max: 4 });
 });
 
 test('PIN UI matches the 4-digit policy in both pages', () => {
@@ -172,13 +174,13 @@ test('photos are never exposed as public Drive links', () => {
     assert.doesNotMatch(src, /drive\.google\.com\/uc\?id=/, f + ' public drive link');
     assert.doesNotMatch(src, /ANYONE_WITH_LINK/, f + ' public sharing');
   });
-  const backend = read('backend/MPS_BACKEND.gs');
+  const backend = read('backend/DEEPA_BACKEND.gs');
   assert.doesNotMatch(backend, /ANYONE_WITH_LINK/);
   assert.doesNotMatch(backend, /Permission\.VIEW/);
 });
 
 test('backend keeps spreadsheet/folder IDs in Script Properties, not in code', () => {
-  const src = read('backend/MPS_BACKEND.gs');
+  const src = read('backend/DEEPA_BACKEND.gs');
   assert.doesNotMatch(src, /openById\(['"][A-Za-z0-9_-]{30,}['"]\)/);
   assert.match(src, /requireProp\('SS_ID'\)/);
   assert.match(src, /prop\('PHOTO_FOLDER_ID'/);
@@ -189,8 +191,8 @@ test('backend keeps spreadsheet/folder IDs in Script Properties, not in code', (
 
 test('.env.example exists and contains placeholders only', () => {
   const src = read('.env.example');
-  assert.match(src, /MPS_API_ENDPOINT=/);
-  const value = src.split(/MPS_API_ENDPOINT=(.*)/)[1].trim();
+  assert.match(src, /DEEPA_API_ENDPOINT=/);
+  const value = src.split(/DEEPA_API_ENDPOINT=(.*)/)[1].trim();
   assert.strictEqual(value, '', 'endpoint placeholder must be empty');
   assert.doesNotMatch(src, /script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}/);
 });
@@ -252,7 +254,7 @@ test('regression: picking a photo in edit mode keeps the stored photos', () => {
 test('regression: validateNew refuses a photo-type task with no photo', () => {
   const src = read('checklist.html');
   // The server rejects a type='photo' entry without a photoRef
-  // (mps-core.gs deriveStatus → "expected an uploaded photo") even when
+  // (deepa-core.gs deriveStatus → "expected an uploaded photo") even when
   // Photo_Required is No, killing the WHOLE batch — so the client must
   // refuse early, before the network round-trip:
   assert.match(src,
@@ -300,7 +302,7 @@ test('admin panel: sidebar nav, hash routing, escaping and staff activity', () =
   assert.strictEqual((src.match(/function openUserDrawer\(/g) || []).length, 1);
   assert.strictEqual((src.match(/function openUserDrawerAdd\(/g) || []).length, 1);
   // staff activity columns are fetched from getDashboard
-  assert.match(src, /MPS_API\.get\('getDashboard'/, 'staff activity comes from getDashboard');
+  assert.match(src, /DEEPA_API\.get\('getDashboard'/, 'staff activity comes from getDashboard');
   // the layout stylesheet is linked and ships with the build (css/ is
   // copied into dist recursively)
   assert.match(src, /css\/admin\.css/);
@@ -326,7 +328,7 @@ test('POST requests send no custom headers (stays a CORS-simple request)', () =>
 });
 
 test('login response reads isAdmin from the created session, not the user row', () => {
-  const src = read('backend/MPS_BACKEND.gs');
+  const src = read('backend/DEEPA_BACKEND.gs');
   // regression: user objects from normalizeUsers have no .session property —
   // `match.session.isAdmin` threw a TypeError on EVERY successful login and
   // surfaced as a generic "Server error. Please try again." (SERVER), while
@@ -402,7 +404,7 @@ test('regression: a changed task set gets a new idempotency batch id', () => {
 
 test('regression: getPhoto returns JSON data URL, client reads it', () => {
   const api = read('js/api.js');
-  const be = read('backend/MPS_BACKEND.gs');
+  const be = read('backend/DEEPA_BACKEND.gs');
   assert.match(api, /res\.dataUrl/, 'api.js photoUrl must read dataUrl from JSON');
   assert.doesNotMatch(api, /X-Token/, 'api.js comment must not mention X-Token');
   assert.match(be, /Utilities\.base64Encode\(blob\.getBytes\(\)\)/, 'backend must return base64');
@@ -412,7 +414,7 @@ test('regression: getPhoto returns JSON data URL, client reads it', () => {
 // ── draft photos on device + admin photo gallery ──────────────────
 test('regression: draft photos are kept in IndexedDB and restored', () => {
   const src = read('checklist.html');
-  assert.match(src, /indexedDB\.open\('mps_draft_photos'/, 'drafts must store photos in IndexedDB');
+  assert.match(src, /indexedDB\.open\('deepa_draft_photos'/, 'drafts must store photos in IndexedDB');
   assert.match(src, /dpPut\(id, toDraftPhotos\(a\.photos\)\)/, 'a picked photo (with its own time) must be saved');
   assert.match(src, /if \(news\.length\) dpPut\(id, toDraftPhotos\(news\)\); else dpDelete\(id\);/,
     'removing the last draft photo deletes its draft entry');
@@ -428,9 +430,9 @@ test('admin: Photos tab lists photos for any date range', () => {
   const admin = read('admin.html');
   assert.match(admin, /data-tabbtn="photos"/);
   assert.match(admin, /id="panel-photos"/);
-  assert.match(admin, /MPS_API\.get\('getPhotos'/);
+  assert.match(admin, /DEEPA_API\.get\('getPhotos'/);
   assert.match(admin, /\['tasks', 'users', 'photos', 'settings'\]/, 'tab switcher must know the photos panel');
-  const be = read('backend/MPS_BACKEND.gs');
+  const be = read('backend/DEEPA_BACKEND.gs');
   assert.match(be, /case 'getPhotos':\s+result = actionGetPhotos\(p\)/);
   assert.match(be, /function actionGetPhotos\(p\) \{\s+var auth = requireSession_\(p, true\)/, 'getPhotos must be admin-only');
 });
@@ -449,7 +451,7 @@ test('multi-photo UI: admin numbers, checklist grid', () => {
 });
 
 test('core: listPhotos filters by date range, sorts newest first, dedupes, caps', () => {
-  const core = require('../backend/mps-core.gs');
+  const core = require('../backend/deepa-core.gs');
   const mk = (date, ts, ref, extra) => Object.assign({ date, timestamp: ts, photoRef: ref, staffName: 'A', taskId: 'T1', taskName: 'Task', section: 'S', status: 'OK', sequence: 'First', remarks: '' }, extra);
   const subs = [
     mk('2026-10-20', '2026-10-20 09:00:00', 'fileid00001'),
@@ -471,7 +473,7 @@ test('core: listPhotos filters by date range, sorts newest first, dedupes, caps'
 
 // ── photo capture time ────────────────────────────────────────────
 test('core: cleanPhotoTime accepts a recent IST time and drops bad ones', () => {
-  const core = require('../backend/mps-core.gs');
+  const core = require('../backend/deepa-core.gs');
   const now = Date.parse('2026-10-22T10:00:00+05:30');
   assert.strictEqual(core.cleanPhotoTime('2026-10-22 09:14:05', now), '2026-10-22 09:14:05');
   assert.strictEqual(core.cleanPhotoTime('2026-10-22 10:03:00', now), '2026-10-22 10:03:00', '5 min clock skew is tolerated');
@@ -487,7 +489,7 @@ test('core: cleanPhotoTime accepts a recent IST time and drops bad ones', () => 
 });
 
 test('core: validateEntries keeps the photo time only when there is a photo', () => {
-  const core = require('../backend/mps-core.gs');
+  const core = require('../backend/deepa-core.gs');
   const now = Date.parse('2026-10-22T10:00:00+05:30');
   const tasks = { T1: { taskId: 'T1', taskName: 'Shop front', section: 'Opening', type: 'photo', photoRequired: true, mandatory: false, active: true } };
   const ok = core.validateEntries([{ taskId: 'T1', response: 'Photo', photoRef: 'FILEID1234567', photoTime: '2026-10-22 09:14:05' }], tasks, now);
@@ -498,7 +500,7 @@ test('core: validateEntries keeps the photo time only when there is a photo', ()
 });
 
 test('core: listPhotos fills the capture time from any row of the same photo and sorts by it', () => {
-  const core = require('../backend/mps-core.gs');
+  const core = require('../backend/deepa-core.gs');
   const mk = (date, ts, ref, pt) => ({ date, timestamp: ts, photoRef: ref, photoTime: pt, staffName: 'A', taskId: 'T1', taskName: 'Task', section: 'S', status: 'OK', sequence: 'First', remarks: '' });
   const r = core.listPhotos([
     mk('2026-10-21', '2026-10-21 18:00:00', 'fileid00001', '2026-10-21 09:00:00'),
@@ -511,7 +513,7 @@ test('core: listPhotos fills the capture time from any row of the same photo and
 
 test('photo time flows through the whole app', () => {
   const page = read('checklist.html');
-  const api = read('backend/MPS_BACKEND.gs');
+  const api = read('backend/DEEPA_BACKEND.gs');
   const admin = read('admin.html');
   assert.match(page, /window\.UI\.getPhotoTakenAt\(file\)\.then\(function \(takenAt\)/,
     'the capture time is read from the ORIGINAL file before compression');
@@ -528,7 +530,7 @@ test('photo time flows through the whole app', () => {
 
 test('task frequency: admin form, backend rules and submit guard are wired', () => {
   const admin = read('admin.html');
-  const api = read('backend/MPS_BACKEND.gs');
+  const api = read('backend/DEEPA_BACKEND.gs');
   assert.match(admin, /id="f-frequency"/, 'admin can set a task frequency');
   assert.match(admin, /frequency: document\.getElementById\('f-frequency'\)\.value/, 'frequency is sent when saving a task');
   assert.match(api, /tasksForUser\(res\.tasks, sess\.name, sess\.role, today\)/, 'staff checklist only lists tasks due today');
@@ -712,7 +714,7 @@ test('roles: Admin page offers Manager / HR and never resets an unknown role to 
 });
 
 test('backend: login reads the PIN salt once (not once per user inside the lock)', () => {
-  const be = read('backend/MPS_BACKEND.gs');
+  const be = read('backend/DEEPA_BACKEND.gs');
   const login = (be.match(/function actionLogin\(p\) \{[\s\S]*?\n\}/) || [''])[0];
   assert.ok(login, 'actionLogin exists');
   assert.match(login, /var salt = pinSalt\(\);/);
@@ -720,8 +722,19 @@ test('backend: login reads the PIN salt once (not once per user inside the lock)
 });
 
 test('backend: Settings time cells are formatted, not printed as a 1899 Date', () => {
-  const be = read('backend/MPS_BACKEND.gs');
+  const be = read('backend/DEEPA_BACKEND.gs');
   assert.match(be, /function settingText_\(v\)/);
   assert.match(be, /out\[k\] = settingText_\(r\[col\.value\]\)/);
   assert.match(be, /getSpreadsheetTimeZone\(\)/);
+});
+
+test('Deepa branding: tagline on login, Submitted screen, admin sidebar and PDF; red theme', () => {
+  assert.match(read('index.html'), /class="deepa-tagline login-greet" lang="ta">தீப வணக்கம்</);
+  assert.match(read('checklist.html'), /class="deepa-tagline done-greet" lang="ta">தீப வணக்கம்</);
+  assert.match(read('admin.html'), /class="deepa-tagline adm-tagline" lang="ta">தீப வணக்கம்</);
+  assert.match(read('js/report.js'), /var TAGLINE = 'தீப வணக்கம்'/);
+  assert.match(read('css/theme.css'), /--maroon:\s+#B5122A/);
+  ['index.html', 'checklist.html', 'admin.html'].forEach((p) =>
+    assert.match(read(p), /<meta name="theme-color" content="#B5122A"\/>/, p + ' theme colour'));
+  assert.ok(!fs.existsSync(path.join(ROOT, 'dashboard.html')), 'the old dashboard page is gone (admin.html has the Overview)');
 });
