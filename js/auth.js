@@ -9,7 +9,7 @@
 
   var Auth = {
     save: function (session) {
-      // session: { token, name, role, isAdmin, exp }
+      // session: { token, name, role, access, isAdmin, exp }
       try { sessionStorage.setItem(KEY, JSON.stringify(session)); } catch (e) {}
     },
     get: function () {

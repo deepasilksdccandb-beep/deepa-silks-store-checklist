@@ -316,6 +316,7 @@
       <button type="button" class="adm-nav-btn" data-tabbtn="users"><span class="ico" aria-hidden="true">&#128100;</span> Staff</button>
       <button type="button" class="adm-nav-btn" data-tabbtn="photos"><span class="ico" aria-hidden="true">&#128247;</span> Photos</button>
       <button type="button" class="adm-nav-btn" data-tabbtn="settings"><span class="ico" aria-hidden="true">&#9881;</span> Settings</button>
+      <button type="button" class="adm-nav-btn" data-tabbtn="activity"><span class="ico" aria-hidden="true">&#128220;</span> Activity</button>
     </nav>
 
     <hr class="adm-div"/>
@@ -472,6 +473,21 @@
         </div>
       </div>
 
+      <!-- ACTIVITY LOG (Super Admin only) -->
+      <div class="panel" id="panel-activity">
+        <div class="panel-head">
+          <div>
+            <h2>Activity Log</h2>
+            <div class="panel-sub" id="actSummary">Who changed what.</div>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn ghost sm" id="actRefresh">Refresh</button>
+          </div>
+        </div>
+        <label class="hint-line"><input type="checkbox" id="actFlagged"/> Show only entries to check</label>
+        <div class="alist" id="actBody"></div>
+      </div>
+
       <div class="cb-footer">
         <img src="images/cb-logo.png" alt="Consulting &amp; Beyond" onerror="this.style.display='none'"/>
       </div>
@@ -535,6 +551,9 @@
     </div>
     <div class="field"><label for="u-active">Status</label><select id="u-active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
   </div>
+  <div class="field" id="u-accessRow"><label for="u-access">Access</label>
+    <select id="u-access"><option value="Staff">Staff</option><option value="Admin">Admin</option></select>
+  </div>
   <div class="drawer-btns">
     <button type="button" class="btn ghost" id="userCancel">Cancel</button>
     <button type="button" class="btn" id="userSave">&#10003; Save</button>
@@ -567,7 +586,21 @@
 var me = window.Auth.require({ admin: true });
 if (!me) return;
 window.UI.bindLogout('btnLogout');
-window.UI.fillIdentity('tbSub', me);
+window.UI.fillIdentity('tbSub', me.access === 'Super Admin' ? { name: me.name, role: 'Super Admin' } : me);
+
+// What the signed-in person may manage. The server enforces this on every
+// request; here it only hides what would be refused.
+var myAccess = '';
+function applyAccess(access) {
+  myAccess = access || 'Admin';
+  var isSuper = myAccess === 'Super Admin';
+  document.body.classList.toggle('acc-super', isSuper);
+  document.body.classList.toggle('acc-admin', !isSuper);
+  ['s-storeName', 's-storeLocation', 's-openingTime', 's-closingTime'].forEach(function (id) {
+    document.getElementById(id).disabled = !isSuper;
+  });
+}
+applyAccess(me.access);
 
 var allTasks = [], allUsers = [], settings = {};
 
@@ -575,8 +608,8 @@ var allTasks = [], allUsers = [], settings = {};
 // Panel keys stay 'users' (panel-users / data-tabbtn) while the URL
 // hash uses #staff — HASH_OF maps between the two.
 var CONFIG_TABS = ['tasks', 'users', 'photos', 'settings'];
-var TABS = ['overview'].concat(CONFIG_TABS);
-var HASH_OF = { overview: 'overview', tasks: 'tasks', users: 'staff', photos: 'photos', settings: 'settings' };
+var TABS = ['overview'].concat(CONFIG_TABS, ['activity']);
+var HASH_OF = { overview: 'overview', tasks: 'tasks', users: 'staff', photos: 'photos', settings: 'settings', activity: 'activity' };
 
 function hashFor(key) { return HASH_OF[key] || key; }
 function keyForHash(hash) {
@@ -587,6 +620,7 @@ function keyForHash(hash) {
 
 function showTab(key) {
   if (TABS.indexOf(key) === -1) key = 'overview';
+  if (key === 'activity' && myAccess !== 'Super Admin') key = 'overview';
   document.querySelectorAll('[data-tabbtn]').forEach(function (b) {
     var on = b.getAttribute('data-tabbtn') === key;
     b.classList.toggle('active', on);
@@ -597,6 +631,7 @@ function showTab(key) {
   });
   if (key === 'photos') maybeLoadPhotos();
   if (key === 'users') loadStaffActivity();
+  if (key === 'activity') loadActivity();
   syncStickyTop();
 }
 
@@ -842,13 +877,17 @@ function loadAll() {
     else { window.UI.toast(rt.error || 'Failed to load tasks', 'err'); renderMapProblems([]); }
     populateSectionFilters();
     renderTasks();
-    if (ru.ok) { allUsers = ru.users || []; }
+    if (ru.ok) {
+      allUsers = ru.users || [];
+      if (ru.me) applyAccess(ru.me.access);
+    }
     else { window.UI.toast(ru.error || 'Failed to load staff', 'err'); }
     populateRoleFilter();
     renderStaff();
     if (rset.ok) { settings = rset.settings || {}; populateSettings(); }
     else { window.UI.toast(rset.error || 'Failed to load settings', 'err'); }
     ovInit();
+    if (keyForHash(location.hash) === 'activity') showTab('activity');
   });
 }
 loadAll();
@@ -1198,6 +1237,15 @@ function populateRoleFilter() {
   if (keep && roles.indexOf(keep) !== -1) sel.value = keep;
 }
 
+// An Admin manages Staff accounts and their own PIN, nothing else.
+function staffButtons(u, name) {
+  var edit = '<button type="button" class="btn sm ghost" data-edit-user="' + window.UI.esc(name) + '">Edit</button>';
+  var pin = '<button type="button" class="btn sm ghost" data-pin-user="' + window.UI.esc(name) + '">Reset PIN</button>';
+  if (myAccess === 'Super Admin' || !u.access || u.access === 'Staff') return edit + pin;
+  if (name === me.name) return pin;
+  return '<span class="muted">Super Admin only</span>';
+}
+
 function staffRow(u) {
   var name = String(u.name || '');
   var weekMap = staffAct.weekOk ? staffAct.weekMap : null;
@@ -1206,15 +1254,13 @@ function staffRow(u) {
   tr.innerHTML = '<div class="st-name"><span class="u-avatar" aria-hidden="true">'
       + window.UI.esc((name || '?').slice(0, 1).toUpperCase()) + '</span>'
       + '<span><span class="t-name">' + window.UI.esc(name) + '</span>'
-      + '<span class="st-role">' + window.UI.esc(u.role || 'Staff') + '</span></span></div>'
+      + '<span class="st-role">' + window.UI.esc(u.role || 'Staff')
+      + (u.access && u.access !== 'Staff' ? ' · ' + window.UI.esc(u.access) : '') + '</span></span></div>'
     + '<div class="st-acct">' + (u.active ? '<span class="badge green">Active</span>' : '<span class="badge red">Inactive</span>')
       + (u.pinSet ? '' : '<span class="badge amber">No PIN</span>') + '</div>'
     + '<div class="st-act"><span class="st-lbl">Today</span>' + actCell(staffAct.todayMap, name) + '</div>'
     + '<div class="st-act"><span class="st-lbl">Last 7 days</span>' + actCell(weekMap, name) + '</div>'
-    + '<div class="ctrls">'
-    + '<button type="button" class="btn sm ghost" data-edit-user="' + window.UI.esc(name) + '">Edit</button>'
-    + '<button type="button" class="btn sm ghost" data-pin-user="' + window.UI.esc(name) + '">Reset PIN</button>'
-    + '</div>';
+    + '<div class="ctrls">' + staffButtons(u, name) + '</div>';
   return tr;
 }
 
@@ -1270,6 +1316,7 @@ function openUserDrawer(userName, pinOnly) {
   resetPinField();
   setRoleSelect(u.role);
   setVal('u-active', u.active ? 'Yes' : 'No');
+  setAccessField(u);
   openBox('userOverlay', 'userDrawer');
   document.getElementById('u-pin').focus();
 }
@@ -1282,8 +1329,22 @@ function openUserDrawerAdd() {
   resetPinField();
   setVal('u-role', 'Staff');
   setVal('u-active', 'Yes');
+  setAccessField(null);
   openBox('userOverlay', 'userDrawer');
   n.focus();
+}
+function setAccessField(u) {
+  var sel = document.getElementById('u-access');
+  var self = !!u && u.name === me.name;
+  var isSuperRow = !!u && u.access === 'Super Admin';
+  var extra = sel.querySelector('option[value="Super Admin"]');
+  if (extra) extra.remove();
+  if (isSuperRow) sel.add(new Option('Super Admin', 'Super Admin'));
+  sel.value = (u && u.access) || 'Staff';
+  sel.disabled = self || isSuperRow;
+  document.getElementById('u-accessRow').style.display = myAccess === 'Super Admin' ? '' : 'none';
+  document.getElementById('u-active').disabled = self;
+  document.getElementById('u-role').disabled = self && myAccess !== 'Super Admin';
 }
 function closeUserDrawer() { closeBox('userOverlay', 'userDrawer'); }
 
@@ -1297,6 +1358,8 @@ function saveUser() {
   if (pin && !/^\d{4}$/.test(pin)) { window.UI.toast('PIN must be 4 digits.', 'err'); return; }
   if (!isEdit && !/^\d{4}$/.test(pin)) { window.UI.toast('PIN must be 4 digits.', 'err'); return; }
   var action, payload;
+  var accessSel = document.getElementById('u-access');
+  var access = (myAccess === 'Super Admin' && !accessSel.disabled) ? accessSel.value : '';
   if (isEdit) {
     action = 'updateUser';
     payload = { name: name, role: role, active: active };
@@ -1305,6 +1368,7 @@ function saveUser() {
     action = 'addUser';
     payload = { name: name, pin: pin, role: role, active: active };
   }
+  if (access) payload.access = access;
   closeUserDrawer();
   window.DEEPA_API.post(action, payload).then(function (r) {
     if (r.ok) { window.UI.toast(isEdit ? 'Staff member updated.' : 'Staff member added.', 'ok'); loadAll(); }
@@ -1371,7 +1435,7 @@ function ovWhen(r) {
 function ovAssign(r) {
   var raw = String(r.assignedTo || 'all').toLowerCase();
   var list = raw.split(/\s*[,;]\s*/).filter(function (x) { return x; });
-  var users = allUsers.filter(function (u) { return u.active; });
+  var users = allUsers.filter(function (u) { return u.active && u.access !== 'Super Admin'; });
   if (!list.length || list.indexOf('all') !== -1) return { everyone: true, users: users, labels: [] };
   return {
     everyone: false,
@@ -1532,7 +1596,7 @@ function ovHero(d) {
   if (!a) return '';
   var done = h.passed || 0, fail = h.failed || 0, open = h.pending || 0;
   var lbl = ovOpenLabel(d), missed = lbl === 'Missed';
-  var staff = allUsers.filter(function (u) { return u.active; }).length;
+  var staff = allUsers.filter(function (u) { return u.active && u.access !== 'Super Admin'; }).length;
   var verdict, hint;
   if (!open && !fail) { verdict = 'Everything is done'; hint = 'All ' + a + ' tasks were submitted and passed.'; }
   else {
@@ -1677,7 +1741,7 @@ function ovPersonView(d, rows) {
   var q = ov.q.toLowerCase();
   var cards = [];
   allUsers.forEach(function (u) {
-    if (!u.active) return;
+    if (!u.active || u.access === 'Super Admin') return;
     var role = u.role || 'Staff';
     if (ov.role && role !== ov.role) return;
     var mine = rows.filter(function (r) {
@@ -1849,6 +1913,30 @@ ovEl('ovPrev').addEventListener('click', function () { ovLoad(window.Dates.addDa
 ovEl('ovNext').addEventListener('click', function () { ovLoad(window.Dates.addDays(ov.date, 1), false); });
 ovEl('ovToday').addEventListener('click', function () { ovLoad(window.Dates.today(), false); });
 ovEl('ovRefresh').addEventListener('click', function () { ovLoad(ov.date, true); });
+
+// ── activity log ──────────────────────────────────────────────
+function loadActivity() {
+  if (myAccess !== 'Super Admin') return;
+  var body = document.getElementById('actBody');
+  var flagged = document.getElementById('actFlagged').checked;
+  body.innerHTML = '<div class="loading-block"><div class="spinner"></div><div class="lbl">Loading activity...</div></div>';
+  window.DEEPA_API.get('getActivity', { flagged: flagged ? 'yes' : '' }).then(function (r) {
+    var E = window.UI.esc;
+    if (!r.ok) { body.innerHTML = '<div class="empty">' + E(r.error || 'Could not load the log.') + '</div>'; return; }
+    var rows = r.entries || [];
+    document.getElementById('actSummary').textContent = rows.length < r.total
+      ? 'Latest ' + rows.length + ' of ' + r.total + ' entries' : r.total + ' entries';
+    body.innerHTML = rows.length ? rows.map(function (a) {
+      return '<div class="arow' + (a.flag ? ' flag' : '') + '">'
+        + '<div class="a-top"><b>' + E(a.action) + '</b>' + (a.flag ? '<span class="badge amber">' + E(a.flag) + '</span>' : '')
+        + '<span class="muted">' + E(a.timestamp) + '</span></div>'
+        + '<div>' + E(a.user) + (a.access ? ' (' + E(a.access) + ')' : '') + (a.target ? ' → ' + E(a.target) : '') + '</div>'
+        + (a.details ? '<div class="muted">' + E(a.details) + '</div>' : '') + '</div>';
+    }).join('') : '<div class="empty">Nothing logged yet.</div>';
+  });
+}
+document.getElementById('actRefresh').addEventListener('click', loadActivity);
+document.getElementById('actFlagged').addEventListener('change', loadActivity);
 
 // ── settings ──────────────────────────────────────────────────
 function populateSettings() {

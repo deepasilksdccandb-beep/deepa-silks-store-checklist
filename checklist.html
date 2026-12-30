@@ -201,6 +201,8 @@
 
 var me = window.Auth.require({});
 if (!me) return;
+// The Super Admin does not fill in the checklist.
+if (me.access === 'Super Admin') { window.location.replace('admin.html'); return; }
 window.UI.bindLogout('btnLogout');
 if (me.isAdmin) {
   document.getElementById('btnAdmin').style.display = '';

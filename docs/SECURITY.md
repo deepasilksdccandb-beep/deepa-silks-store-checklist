@@ -58,6 +58,18 @@ PIN (4–8 digits, entered on keypad)
   `deleteTask` refuses when submission history exists; `updateUser` refuses to
   remove the last active admin.
 
+## Access levels
+
+The `Access` column of the Users tab holds `Staff`, `Admin` or `Super Admin`
+(blank: Role `Admin` means Admin). The server re-reads it on every request.
+
+- **Super Admin** (set only in the sheet): everything, no checklist.
+- **Admin**: overview, photos, reports, view tasks and settings, manage Staff
+  accounts and their own PIN.
+- The `Activity_Log` tab records changes, blocked requests and sign-ins after a
+  PIN reset. Only the Super Admin can read it in the app. Anyone who can edit
+  the sheet can still change it.
+
 ## 4. Configuration & data hygiene
 
 - **Backend-only** (Script Properties): `SS_ID`, `PHOTO_FOLDER_ID`,

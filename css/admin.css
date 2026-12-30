@@ -355,3 +355,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible {
      may widen the viewport */
   .adm-table-scroll { max-height: 60vh; }
 }
+
+/* ── access levels ─────────────────────────────────────────── */
+body.acc-admin #btnAddTask, body.acc-admin [data-edit-task], body.acc-admin [data-menu],
+body.acc-admin #btnSaveSettings, body.acc-admin [data-tabbtn="activity"],
+body.acc-super #navChecklist { display: none !important; }
+body.acc-admin .active-toggle { pointer-events: none; opacity: .6; }
+
+/* ── activity log ──────────────────────────────────────────── */
+.alist { display: flex; flex-direction: column; gap: 8px; }
+.arow { background: #fff; border: 1px solid #e8dfd3; border-radius: 10px; padding: 10px 12px; font-size: 13px; overflow-wrap: anywhere; }
+.arow.flag { border-left: 4px solid #c98a12; }
+.a-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+.a-top .muted { margin-left: auto; }

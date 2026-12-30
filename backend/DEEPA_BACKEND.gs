@@ -61,6 +61,7 @@ function doGet(e) {
       case 'getSettings':  result = actionGetSettings(p);   break;
       case 'getPhoto':     result = actionGetPhoto(p);      break;
       case 'getPhotos':    result = actionGetPhotos(p);     break;
+      case 'getActivity':  result = actionGetActivity(p);   break;
       case 'health':       result = { ok: true, app: 'deepa-silks-checklist', v: 1 }; break;
       default:             result = { ok: false, error: 'Unknown action.', code: 'BAD_ACTION' };
     }
@@ -84,13 +85,13 @@ function doPost(e) {
       case 'logout':         result = actionLogout(p);          break;
       case 'submitChecklist': result = actionSubmitChecklist(p); break;
       case 'uploadPhoto':    result = actionUploadPhoto(p);     break;
-      case 'addTask':        result = admin_(p, actionAddTask);     break;
-      case 'updateTask':     result = admin_(p, actionUpdateTask);  break;
-      case 'toggleTask':     result = admin_(p, actionToggleTask);  break;
-      case 'deleteTask':     result = admin_(p, actionDeleteTask);  break;
+      case 'addTask':        result = super_(p, actionAddTask);     break;
+      case 'updateTask':     result = super_(p, actionUpdateTask);  break;
+      case 'toggleTask':     result = super_(p, actionToggleTask);  break;
+      case 'deleteTask':     result = super_(p, actionDeleteTask);  break;
       case 'addUser':        result = admin_(p, actionAddUser);     break;
       case 'updateUser':     result = admin_(p, actionUpdateUser);  break;
-      case 'updateSettings': result = admin_(p, actionUpdateSettings); break;
+      case 'updateSettings': result = super_(p, actionUpdateSettings); break;
       default:               result = { ok: false, error: 'Unknown action.', code: 'BAD_ACTION' };
     }
   } catch (err) {
@@ -196,8 +197,10 @@ function createSession_(user) {
   var sess = {
     name: user.name,
     role: user.role,
+    access: user.access,
     isAdmin: !!user.isAdmin,
     iat: Math.floor(Date.now() / 1000),
+    iatMs: Date.now(),
     exp: Math.floor(Date.now() / 1000) + ttl
   };
   cachePut_('sess:' + token, sess, ttl);
@@ -212,7 +215,7 @@ function getSession_(p) {
   if (sess.exp && sess.exp < now) { cacheDel_('sess:' + token); return null; }
   // Immediate revocation stamp (set when an admin deactivates a user).
   var rev = cacheGet_('rev:' + sess.name);
-  if (rev && parseInt(rev, 10) > (sess.iat || 0)) { cacheDel_('sess:' + token); return null; }
+  if (rev && parseInt(rev, 10) > (sess.iatMs || 0)) { cacheDel_('sess:' + token); return null; }
   // Sliding expiry: re-put with full TTL, capped at the original exp.
   var ttl = Math.min(sessionTtlSec(), (sess.exp - now) + 60);
   cachePut_('sess:' + token, sess, ttl);
@@ -221,30 +224,71 @@ function getSession_(p) {
 function destroySession_(token) {
   if (token) cacheDel_('sess:' + token);
 }
-// Confirm the session's user is still active (fast 60 s user cache —
-// deactivating a user therefore revokes access within ~1 minute).
-function sessionStillValid_(sess) {
+// Re-read the session's user (fast 60 s user cache). Deactivation and
+// access or role changes therefore apply to sessions that are already open.
+function currentUser_(sess) {
   var users = loadUsers_(60);
   var u = users.find(function (x) { return x.name === sess.name; });
-  return !!(u && u.active);
+  return u && u.active ? u : null;
 }
 
-function requireSession_(p, needAdmin) {
+// need: false = any signed-in user, 'admin' (or true), 'super'.
+function requireSession_(p, need) {
   var s = getSession_(p);
   if (!s) return { error: 'Session expired. Please sign in again.', code: 'AUTH' };
-  if (!sessionStillValid_(s.sess)) {
+  var u = currentUser_(s.sess);
+  if (!u) {
     destroySession_(s.token);
     return { error: 'Your account is inactive. Please contact the store admin.', code: 'AUTH' };
   }
-  if (needAdmin && !s.sess.isAdmin) {
-    return { error: 'Admin access required.', code: 'FORBIDDEN' };
+  s.sess.role = u.role;
+  s.sess.access = u.access;
+  s.sess.isAdmin = u.isAdmin;
+  if (need && (!u.isAdmin || (need === 'super' && u.access !== 'Super Admin'))) {
+    logActivity_(s.sess, 'Blocked request', String((p && p.action) || ''), 'Needs higher access', 'Check');
+    return { error: need === 'super' ? 'Only the Super Admin can do this.' : 'Admin access required.', code: 'FORBIDDEN' };
   }
   return { s: s };
 }
-function admin_(p, fn) {
-  var auth = requireSession_(p, true);
+function admin_(p, fn) { return guarded_(p, 'admin', fn); }
+function super_(p, fn) { return guarded_(p, 'super', fn); }
+function guarded_(p, need, fn) {
+  var auth = requireSession_(p, need);
   if (auth.error) return { ok: false, error: auth.error, code: auth.code };
   return fn(p, auth.s.sess);
+}
+
+// ── activity log ───────────────────────────────────────────────
+var LOG_SHEET_ = 'Activity_Log';
+var LOG_HEADERS_ = ['Timestamp', 'User', 'Access', 'Action', 'Target', 'Details', 'Flag'];
+function logText_(v) {
+  var s = DeepaCore.cleanText(v, 500);
+  return /^[=+\-@]/.test(s) ? ' ' + s : s; // never let a cell become a formula
+}
+// Never breaks the request it is recording.
+function logActivity_(actor, action, target, details, flag) {
+  try {
+    var sheet = ss_().getSheetByName(LOG_SHEET_);
+    if (!sheet) {
+      sheet = ss_().insertSheet(LOG_SHEET_);
+      sheet.getRange(1, 1, 1, LOG_HEADERS_.length).setValues([LOG_HEADERS_]);
+    }
+    forceTextColumns_(sheet, [0, 1, 2, 3, 4, 5, 6]);
+    sheet.appendRow([nowIst_(), actor.name || '', actor.access || '', action, target || '', details || '', flag || ''].map(logText_));
+  } catch (e) {
+    console.error('Activity log failed: ' + e.message);
+  }
+}
+function actionGetActivity(p) {
+  var auth = requireSession_(p, 'super');
+  if (auth.error) return { ok: false, error: auth.error, code: auth.code };
+  var m = readMatrix_(LOG_SHEET_);
+  var rows = m.rows.map(function (r) {
+    return { timestamp: str_(r[0]), user: str_(r[1]), access: str_(r[2]), action: str_(r[3]),
+      target: str_(r[4]), details: str_(r[5]), flag: str_(r[6]) };
+  });
+  if (str_(p.flagged) === 'yes') rows = rows.filter(function (r) { return r.flag; });
+  return { ok: true, total: rows.length, entries: rows.slice(-200).reverse() };
 }
 
 // ── login (PIN → token, rate limited) ──────────────────────────
@@ -284,6 +328,9 @@ function actionLogin(p) {
       var lockMins = rl.fails >= 5 ? 5 : 0;
       cachePut_(rlKey, { fails: rl.fails, until: lockMins ? now + lockMins * 60000 : 0 }, 900);
       cachePut_('rl:g', { fails: g.fails, until: g.fails >= 20 ? now + 5 * 60000 : 0 }, 900);
+      if (rl.fails === 5 || g.fails === 20) {
+        logActivity_({ name: match ? match.name : 'Unknown' }, 'Sign-in locked', '', 'Repeated wrong PINs', 'Check');
+      }
       // Same generic message whether the PIN or the account is wrong.
       return { ok: false, error: 'Invalid PIN. Please try again.', code: 'BAD_PIN' };
     }
@@ -294,11 +341,20 @@ function actionLogin(p) {
     }
     cacheDel_(rlKey);
     var created = createSession_(match);
+    var resetKey = 'RESET_' + match.name;
+    var resetBy = prop(resetKey, '');
+    if (resetBy) {
+      logActivity_(match, 'First sign-in after PIN reset', match.name, 'PIN was reset by ' + resetBy, 'Check');
+      PropertiesService.getScriptProperties().deleteProperty(resetKey);
+      created.session.resetBy = resetBy;
+      cachePut_('sess:' + created.token, created.session, created.ttlSec);
+    }
     return {
       ok: true,
       token: created.token,
       name: match.name,
       role: match.role,
+      access: match.access,
       isAdmin: created.session.isAdmin,
       expiresInMin: Math.round(created.ttlSec / 60)
     };
@@ -318,6 +374,7 @@ function actionMe(p) {
     ok: true,
     name: auth.s.sess.name,
     role: auth.s.sess.role,
+    access: auth.s.sess.access,
     isAdmin: auth.s.sess.isAdmin
   };
 }
@@ -347,9 +404,18 @@ function actionGetUsers(p) {
   var auth = requireSession_(p, true);
   if (auth.error) return { ok: false, error: auth.error, code: auth.code };
   var users = loadUsers_(0, true).map(function (u) {
-    return { name: u.name, role: u.role, active: u.active, pinSet: !!u.pin, isAdmin: u.isAdmin };
+    return { name: u.name, role: u.role, access: u.access, active: u.active, pinSet: !!u.pin, isAdmin: u.isAdmin };
   });
-  return { ok: true, users: users };
+  return { ok: true, users: users, me: { name: auth.s.sess.name, access: auth.s.sess.access } };
+}
+
+function denied_(sess, target, reason) {
+  logActivity_(sess, 'Blocked staff change', target, reason, 'Check');
+  return { ok: false, error: reason, code: 'FORBIDDEN' };
+}
+// '' / undefined → undefined (keep). Anything unrecognised becomes Staff.
+function wantedAccess_(v) {
+  return str_(v) ? DeepaCore.accessLevel(v, '') : undefined;
 }
 
 function actionAddUser(p, sess) {
@@ -357,10 +423,13 @@ function actionAddUser(p, sess) {
   var pin = DeepaCore.str(p.pin);
   var role = DeepaCore.cleanText(p.role, 40) || 'Staff';
   var active = DeepaCore.normYesNo(p.active, 'Yes');
+  var access = wantedAccess_(p.access) || 'Staff';
   if (!name) return { ok: false, error: 'Name is required.', code: 'VALIDATION' };
   if (!DeepaCore.validPin(pin)) return { ok: false, error: 'PIN must be 4–8 digits.', code: 'VALIDATION' };
   return withLock_(function () {
     var users = loadUsers_(0, true);
+    var reason = DeepaCore.userChangeError(users, sess, null, { access: access, role: role, active: active });
+    if (reason) return denied_(sess, name, reason);
     if (users.some(function (u) { return u.name.toLowerCase() === name.toLowerCase(); })) {
       return { ok: false, error: 'A staff member with that name already exists.', code: 'VALIDATION' };
     }
@@ -368,9 +437,18 @@ function actionAddUser(p, sess) {
     if (users.some(function (u) { return u.pin && DeepaCore.verifyPin(u.pin, pin, salt); })) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
-    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active']);
-    sheet_('Users').appendRow([name, DeepaCore.hashPin(pin, salt), role, active]);
+    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access']);
+    var m = readMatrix_('Users');
+    var col = DeepaCore.mapColumns(m.headers, 'user');
+    var row = new Array(m.headers.length).fill('');
+    row[col.name] = name;
+    row[col.pin] = DeepaCore.hashPin(pin, salt);
+    row[col.role] = role;
+    row[col.active] = active;
+    row[col.access] = access;
+    sheet_('Users').appendRow(row);
     invalidate_('Users');
+    logActivity_(sess, 'Staff added', name, 'Role: ' + role + ', Access: ' + access, access === 'Staff' ? '' : 'Check');
     return { ok: true, message: 'Staff member added.' };
   });
 }
@@ -382,44 +460,58 @@ function actionUpdateUser(p, sess) {
   if (newPin && !DeepaCore.validPin(newPin)) {
     return { ok: false, error: 'PIN must be 4–8 digits.', code: 'VALIDATION' };
   }
+  var patch = { access: wantedAccess_(p.access), newPin: newPin };
+  if (p.role !== undefined) patch.role = DeepaCore.cleanText(p.role, 40) || 'Staff';
+  if (p.active !== undefined) patch.active = DeepaCore.normYesNo(p.active, 'Yes');
   return withLock_(function () {
     var users = loadUsers_(0, true);
     var target = users.find(function (u) { return u.name === name; });
     if (!target) return { ok: false, error: 'Staff member not found.', code: 'VALIDATION' };
-
-    // Guard: an admin cannot lock out the last active admin.
-    var removingAdmin = target.isAdmin &&
-      (DeepaCore.normYesNo(p.active, target.active ? 'Yes' : 'No') === 'No' ||
-       (p.role && !DeepaCore.isAdminRole(p.role)));
-    if (removingAdmin) {
-      var activeAdmins = users.filter(function (u) { return u.isAdmin && u.active && u.name !== name; });
-      if (!activeAdmins.length) {
-        return { ok: false, error: 'This is the last active admin — promote another admin first.', code: 'VALIDATION' };
-      }
-    }
+    var reason = DeepaCore.userChangeError(users, sess, target, patch);
+    if (reason) return denied_(sess, name, reason);
     var salt = pinSalt();
     if (newPin && users.some(function (u) { return u.name !== name && u.pin && DeepaCore.verifyPin(u.pin, newPin, salt); })) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
 
+    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access']);
     var sheet = sheet_('Users');
     var m = readMatrix_('Users');
     var col = DeepaCore.mapColumns(m.headers, 'user');
-    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active']);
-    m = readMatrix_('Users');
-    col = DeepaCore.mapColumns(m.headers, 'user');
     for (var i = 0; i < m.rows.length; i++) {
       if (DeepaCore.str(m.rows[i][col.name]) !== name) continue;
-      if (newPin) sheet.getRange(i + 2, col.pin + 1).setValue(DeepaCore.hashPin(newPin, salt));
-      if (p.role !== undefined && col.role !== undefined) {
-        sheet.getRange(i + 2, col.role + 1).setValue(DeepaCore.cleanText(p.role, 40) || 'Staff');
+      var row = i + 2;
+      var changes = [];
+      var access = patch.access || target.access;
+      var active = patch.active !== undefined ? patch.active : (target.active ? 'Yes' : 'No');
+      if (patch.role !== undefined) {
+        sheet.getRange(row, col.role + 1).setValue(patch.role);
+        if (patch.role !== target.role) changes.push('Role: ' + target.role + ' → ' + patch.role);
       }
-      if (p.active !== undefined && col.active !== undefined) {
-        sheet.getRange(i + 2, col.active + 1).setValue(DeepaCore.normYesNo(p.active, 'Yes'));
+      if (patch.active !== undefined) {
+        sheet.getRange(row, col.active + 1).setValue(active);
+        if ((active === 'Yes') !== target.active) changes.push(active === 'Yes' ? 'Activated' : 'Deactivated');
+      }
+      // Always written, so a later Role edit can never change access by itself.
+      sheet.getRange(row, col.access + 1).setValue(access);
+      if (access !== target.access) changes.push('Access: ' + target.access + ' → ' + access);
+      if (newPin) {
+        sheet.getRange(row, col.pin + 1).setValue(DeepaCore.hashPin(newPin, salt));
+        changes.push('PIN reset');
       }
       invalidate_('Users');
-      // Revoke the user's current sessions immediately on deactivation.
-      if (DeepaCore.normYesNo(p.active, 'Yes') === 'No') revokeUserSessions_(name);
+      var other = name !== sess.name;
+      if (newPin && other) {
+        PropertiesService.getScriptProperties().setProperty('RESET_' + name, sess.name + ' on ' + nowIst_());
+      }
+      // End the person's open sessions on deactivation or a PIN reset by someone else.
+      if (other && (active === 'No' || newPin)) revokeUserSessions_(name);
+      if (changes.length) {
+        // Admin actions on PINs, status and access are flagged for review.
+        var risky = sess.access !== 'Super Admin' &&
+          (newPin || access !== target.access || (active === 'Yes') !== target.active);
+        logActivity_(sess, 'Staff updated', name, changes.join('; '), risky ? 'Check' : '');
+      }
       return { ok: true, message: 'Staff member updated.' };
     }
     return { ok: false, error: 'Staff member not found.', code: 'VALIDATION' };
@@ -485,6 +577,7 @@ function actionUpdateSettings(p, sess) {
       if (k) sheet.appendRow([k, remaining[k]]);
     });
     invalidate_('Settings');
+    logActivity_(sess, 'Settings saved', '', Object.keys(updates).join(', '), '');
     return { ok: true, message: 'Settings saved.' };
   });
 }
@@ -528,7 +621,7 @@ function actionGetChecklist(p) {
   var sess = auth.s.sess;
   var today = todayIst_();
   var res = loadTasks_(120);
-  var mine = DeepaCore.tasksForUser(res.tasks, sess.name, sess.role, today);
+  var mine = sess.access === 'Super Admin' ? [] : DeepaCore.tasksForUser(res.tasks, sess.name, sess.role, today);
   var subs = readTodaySubmissions_(today);
   var latest = DeepaCore.latestForDay(subs, today);
   var sections = DeepaCore.sectionsFor(mine).map(function (s) {
@@ -677,6 +770,7 @@ function actionAddTask(p, sess) {
     if (col.frequency !== undefined) row[col.frequency] = fields.frequency || 'Daily';
     sheet_('Checklist_Config').appendRow(row);
     invalidate_('Checklist_Config');
+    logActivity_(sess, 'Task added', taskId, fields.taskName, '');
     return { ok: true, message: 'Task added.', taskId: taskId };
   });
 }
@@ -709,6 +803,7 @@ function actionUpdateTask(p, sess) {
       sheet.getRange(loc.row, loc.col[k] + 1).setValue(fields[k]);
     }
     invalidate_('Checklist_Config');
+    logActivity_(sess, 'Task updated', taskId, keys.map(function (k) { return k + ': ' + fields[k]; }).join('; '), '');
     return { ok: true, message: 'Task updated.', taskId: taskId };
   });
 }
@@ -730,6 +825,7 @@ function actionToggleTask(p, sess) {
     var next = cur === 'Yes' ? 'No' : 'Yes';
     sheet_('Checklist_Config').getRange(loc.row, loc.col.active + 1).setValue(next);
     invalidate_('Checklist_Config');
+    logActivity_(sess, next === 'Yes' ? 'Task activated' : 'Task deactivated', taskId, '', '');
     return { ok: true, message: 'Task ' + (next === 'Yes' ? 'activated' : 'deactivated') + '.', taskId: taskId, active: next };
   });
 }
@@ -756,6 +852,7 @@ function actionDeleteTask(p, sess) {
     }
     sheet_('Checklist_Config').deleteRow(loc.row);
     invalidate_('Checklist_Config');
+    logActivity_(sess, 'Task deleted', taskId, '', '');
     return { ok: true, message: 'Task deleted.', taskId: taskId };
   });
 }
@@ -765,6 +862,9 @@ function actionSubmitChecklist(p, fromGet) {
   var auth = requireSession_(p, false);
   if (auth.error) return { ok: false, error: auth.error, code: auth.code };
   var sess = auth.s.sess;
+  if (sess.access === 'Super Admin') {
+    return { ok: false, error: 'The Super Admin does not fill in the checklist.', code: 'FORBIDDEN' };
+  }
   var today = todayIst_();
   var ts = nowIst_();
   var entries = p.entries;
@@ -845,6 +945,10 @@ function actionSubmitChecklist(p, fromGet) {
       sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, SUB_HEADERS_.length).setValues(rows);
     }
     invalidate_('Submissions');
+    if (sess.resetBy && rows.length) {
+      logActivity_(sess, 'Checklist submitted after PIN reset', sess.name,
+        rows.length + ' task(s). PIN was reset by ' + sess.resetBy, 'Check');
+    }
     return {
       ok: true,
       message: 'Checklist submitted.',
@@ -909,6 +1013,7 @@ function actionUploadPhoto(p) {
   var auth = requireSession_(p, false);
   if (auth.error) return { ok: false, error: auth.error, code: 'AUTH' };
   var sess = auth.s.sess;
+  if (sess.access === 'Super Admin') return { ok: false, error: 'The Super Admin does not fill in the checklist.', code: 'FORBIDDEN' };
   var data = str_(p.photoBase64);
   var m = /^data:([a-z\/+.-]+);base64,(.+)$/i.exec(data);
   if (!m) return { ok: false, error: 'Invalid photo data.', code: 'VALIDATION' };
@@ -1003,6 +1108,7 @@ function actionGetReport(p) {
   if (staffName) {
     var u = loadUsers_(60).find(function (x) { return x.name === staffName; });
     if (!u) return { ok: false, error: 'Staff member "' + staffName + '" not found.', code: 'VALIDATION' };
+    if (u.access === 'Super Admin') return { ok: false, error: 'The Super Admin has no checklist.', code: 'VALIDATION' };
     user = { name: u.name, role: u.role };
   }
   var taskRes = loadTasks_(120);
@@ -1011,6 +1117,7 @@ function actionGetReport(p) {
     return s.date && s.date >= dateFrom && s.date <= dateTo;
   });
   var rep = DeepaCore.computeReport(taskRes.tasks, subs, dateFrom, dateTo, today, user);
+  if (rep) logActivity_(auth.s.sess, 'Report downloaded', staffName || 'All tasks', dateFrom + ' to ' + dateTo, '');
   if (!rep) return { ok: false, error: 'Choose a date range of up to ' + DeepaCore.REPORT_MAX_DAYS + ' days.', code: 'VALIDATION' };
   return { ok: true, report: rep };
 }

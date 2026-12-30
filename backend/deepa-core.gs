@@ -45,7 +45,8 @@ var DeepaCore = (function () {
     user: {
       name:   ['name', 'staff', 'employee', 'username', 'fullname', 'staffname'],
       pin:    ['pin', 'password', 'passcode', 'code', 'secret'],
-      role:   ['role', 'designation', 'access', 'userrole'],
+      role:   ['role', 'designation', 'userrole'],
+      access: ['access', 'accesslevel'],
       active: ['active', 'status', 'enabled', 'isactive']
     },
     sub: {
@@ -340,6 +341,50 @@ var DeepaCore = (function () {
     return ADMIN_ROLES.indexOf(lower(role)) !== -1;
   }
 
+  // ── access levels ────────────────────────────────────────────
+  // Access is separate from Role: Role is the job title (it decides which
+  // tasks a person gets), Access decides what they may manage.
+  // A blank Access cell keeps the old rule (Role "Admin" = Admin). Any other
+  // unrecognised value falls back to Staff. Super Admin is never inferred.
+  function accessLevel(cell, role) {
+    var v = lower(cell).replace(/[\s_\-]/g, '');
+    if (!v) return isAdminRole(role) ? 'Admin' : 'Staff';
+    if (v === 'superadmin') return 'Super Admin';
+    if (v === 'admin') return 'Admin';
+    return 'Staff';
+  }
+
+  // May `actor` add (target = null) or change a user? Returns '' when allowed,
+  // otherwise the reason. patch: { access, role, active, newPin } — only the
+  // values being sent. users: the normalized Users list.
+  function userChangeError(users, actor, target, patch) {
+    var isSuper = actor.access === 'Super Admin';
+    if (!isSuper && actor.access !== 'Admin') return 'Admin access required.';
+    var access = patch.access || (target ? target.access : 'Staff');
+    var role = patch.role !== undefined ? patch.role : (target ? target.role : 'Staff');
+    var active = patch.active !== undefined ? patch.active === 'Yes' : (target ? target.active : true);
+    var self = !!target && target.name === actor.name;
+    var changesAccount = !!target && (access !== target.access || lower(role) !== lower(target.role) || active !== target.active);
+
+    if (access === 'Super Admin' && (!target || target.access !== 'Super Admin')) {
+      return 'Super Admin can only be set in the Google Sheet.';
+    }
+    if (self && (access !== target.access || active !== target.active)) {
+      return 'You cannot change your own access or status.';
+    }
+    if (!isSuper) {
+      if (self) return changesAccount ? 'You can only change your own PIN.' : '';
+      if (target && target.access !== 'Staff') return 'Only the Super Admin can change this account.';
+      if (access !== 'Staff') return 'Only the Super Admin can give admin access.';
+    }
+    // Never remove the last way in.
+    if (target && target.access !== 'Staff' && (access === 'Staff' || !active)) {
+      var others = users.some(function (u) { return u.name !== target.name && u.access !== 'Staff' && u.active; });
+      if (!others) return 'This is the last active admin — promote another admin first.';
+    }
+    return '';
+  }
+
   // ── normalizers ──────────────────────────────────────────────
   var VALID_TYPES = ['yesno', 'rating', 'photo', 'text'];
   function normType(t) {
@@ -462,12 +507,14 @@ var DeepaCore = (function () {
       var pin = col.pin !== undefined ? str(raw[col.pin]) : '';
       var role = col.role !== undefined ? str(raw[col.role]) : '';
       if (!role) role = 'Staff';
+      var access = accessLevel(col.access !== undefined ? raw[col.access] : '', role);
       users.push({
         row: rowNo,
         name: name,
         pin: pin,
         role: role,
-        isAdmin: isAdminRole(role),
+        access: access,
+        isAdmin: access !== 'Staff',
         active: col.active !== undefined ? yes(raw[col.active]) : true
       });
     }
@@ -1012,6 +1059,8 @@ var DeepaCore = (function () {
     validPin: validPin,
     constantTimeEq: constantTimeEq,
     isAdminRole: isAdminRole,
+    accessLevel: accessLevel,
+    userChangeError: userChangeError,
     VALID_TYPES: VALID_TYPES,
     normType: normType,
     normalizeTasks: normalizeTasks,

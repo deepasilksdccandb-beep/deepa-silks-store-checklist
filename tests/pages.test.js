@@ -79,7 +79,7 @@ test('frontend wiring: config, auth, api on every data-driven page', () => {
 
 test('every routed action has a handler function', () => {
   const src = read('backend/DEEPA_BACKEND.gs');
-  const re = /case '(\w+)':\s*result = (?:admin_\(\s*p\s*,\s*)?(\w+)/g;
+  const re = /case '(\w+)':\s*result = (?:(?:admin|super)_\(\s*p\s*,\s*)?(\w+)/g;
   const missing = [];
   let count = 0, m;
   while ((m = re.exec(src)) !== null) {
@@ -90,8 +90,8 @@ test('every routed action has a handler function', () => {
     }
   }
   assert.deepStrictEqual(missing, []);
-  // 9 identifier GET routes (health returns a literal) + 11 POST routes
-  assert.strictEqual(count, 20, 'expected 20 routed handler actions, saw ' + count);
+  // 10 identifier GET routes (health returns a literal) + 11 POST routes
+  assert.strictEqual(count, 21, 'expected 21 routed handler actions, saw ' + count);
 });
 
 test('admin task actions exist and are lock-protected', () => {

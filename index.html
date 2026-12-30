@@ -215,6 +215,7 @@
         token: r.token,
         name: r.name,
         role: r.role,
+        access: r.access || '',
         isAdmin: !!r.isAdmin,
         exp: Date.now() + ((r.expiresInMin || 480) - 5) * 60000
       });
