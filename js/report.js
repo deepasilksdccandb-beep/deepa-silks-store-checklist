@@ -776,6 +776,9 @@
     safeText: safeText,
     imgFormat: imgFormat,
     whiteLogo: whiteLogo,
-    taglineImage: taglineImage
+    taglineImage: taglineImage,
+    textImage: textImage,
+    ensureJsPdf: ensureJsPdf,
+    savePdf: savePdf
   };
 })(typeof window !== 'undefined' ? window : globalThis);

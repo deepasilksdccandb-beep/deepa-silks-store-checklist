@@ -16,17 +16,22 @@ missed tasks, remarks and photos.
 - Daily, Weekly (Fridays) and Monthly (28th) frequency
 - Staff can use **Download PDF report** after completing their checklist
 - Admin page: overview, tasks, staff, photos and settings
+- Overview: performance charts for any period and floor, with a one-page PDF (Admin and Super Admin)
+- A position with no active person is not counted as missed
 
 ## Google Sheet
 
 | Tab | Holds |
 |---|---|
-| `Users` | Name, PIN, Role, Active |
+| `Users` | Name, PIN, Role, Active, Access, Floor |
 | `Checklist_Config` | Tasks, assigned role, type, frequency |
 | `Submissions` | Every entry staff submit |
-| `Settings` | Store name, location, opening and closing time |
+| `Settings` | Store name, location, opening and closing time, `No_Data_Dates` |
+| `Staff_History` | When each person was switched on or off (created by the app) |
 
-- Only the role `Admin` opens the admin page.
+- `Access` (Staff, Admin, Super Admin) decides who opens the admin page. If blank, only the role `Admin` does.
+- Switch people on or off from the app, so that old reports stay the same.
+- `No_Data_Dates` lists days with no records, such as `2026-12-26 to 2026-12-29`. They are not counted as missed.
 - A task with a role is shown only to users with that role. Leave it empty to show it to everyone.
 - To reset a PIN, type a new 4-digit number (not starting with 0). Use a different PIN for each person.
   It is scrambled at that person's first login.

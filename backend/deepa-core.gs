@@ -47,6 +47,7 @@ var DeepaCore = (function () {
       pin:    ['pin', 'password', 'passcode', 'code', 'secret'],
       role:   ['role', 'designation', 'userrole'],
       access: ['access', 'accesslevel'],
+      floor:  ['floor', 'floorname'],
       active: ['active', 'status', 'enabled', 'isactive']
     },
     sub: {
@@ -364,7 +365,8 @@ var DeepaCore = (function () {
     var role = patch.role !== undefined ? patch.role : (target ? target.role : 'Staff');
     var active = patch.active !== undefined ? patch.active === 'Yes' : (target ? target.active : true);
     var self = !!target && target.name === actor.name;
-    var changesAccount = !!target && (access !== target.access || lower(role) !== lower(target.role) || active !== target.active);
+    var changesAccount = !!target && (access !== target.access || lower(role) !== lower(target.role) || active !== target.active ||
+      (patch.floor !== undefined && patch.floor !== (target.floor || '')));
 
     if (access === 'Super Admin' && (!target || target.access !== 'Super Admin')) {
       return 'Super Admin can only be set in the Google Sheet.';
@@ -515,6 +517,7 @@ var DeepaCore = (function () {
         role: role,
         access: access,
         isAdmin: access !== 'Staff',
+        floor: col.floor !== undefined ? str(raw[col.floor]) : '',
         active: col.active !== undefined ? yes(raw[col.active]) : true
       });
     }
@@ -884,6 +887,162 @@ var DeepaCore = (function () {
     };
   }
 
+  // ── performance report (Overview charts and the one-page PDF) ──
+  // "2026-01-05, 2026-01-08 to 2026-01-10" → { day: true }. Days with no
+  // records that must not count as missed.
+  function parseDayList(text) {
+    var out = {};
+    str(text).split(/[,;]+/).forEach(function (part) {
+      var m = part.match(/\d{4}-\d{2}-\d{2}/g);
+      if (!m) return;
+      dayRange(m[0], m[1] || m[0], 366).forEach(function (d) { out[d] = true; });
+    });
+    return out;
+  }
+
+  // Was this person working on day d? history: [{date, name, active}] in the
+  // order written. Today and later follow the Users sheet; earlier days follow
+  // the switches recorded in history, so old reports do not change later.
+  function activeOn(user, changes, day, today) {
+    if (day >= today || !changes || !changes.length) return user.active;
+    var state = null, firstLater = null;
+    changes.forEach(function (c) {
+      if (c.date <= day) state = c.active;
+      else if (firstLater === null || c.date < firstLater.date) firstLater = c;
+    });
+    if (state !== null) return state;
+    return !firstLater.active;
+  }
+
+  var PERF_MAX_DAYS = 1100;
+
+  function pctOf(a, b) { return b > 0 ? Math.round((a / b) * 100) : 0; }
+  function tally() { return { assigned: 0, done: 0, passed: 0, failed: 0, missed: 0, pct: 0 }; }
+  function count(t, state) {
+    t.assigned++;
+    if (state === 'PENDING') t.missed++;
+    else { t.done++; if (state === 'FAIL') t.failed++; else t.passed++; }
+  }
+  function close(t) { t.pct = pctOf(t.done, t.assigned); return t; }
+
+  // o: { tasks, users, history, subs, from, to, today, noData, floor }
+  // A task counts on a day when someone working that day holds it (or somebody
+  // submitted it anyway). A shared task counts for everyone who holds it.
+  function computePerformance(o) {
+    var today = o.today;
+    var noData = parseDayList(o.noData);
+    var wantFloor = str(o.floor);
+    var floorOf = function (u) { return str(u.floor) || 'General'; };
+    var people = (o.users || []).filter(function (u) { return u.access !== 'Super Admin'; });
+    var history = {};
+    (o.history || []).forEach(function (h) {
+      if (!h.date || !h.name) return;
+      (history[h.name] = history[h.name] || []).push(h);
+    });
+
+    var latest = {}, submitted = {}, first = '';
+    (o.subs || []).forEach(function (s) {
+      if (!s.date || !s.taskId) return;
+      latest[s.date + '__' + s.taskId] = s; // last row wins
+      submitted[s.date] = true;
+      if (!first || s.date < first) first = s.date;
+    });
+    first = first || today;
+
+    var to = o.to && o.to < today ? o.to : today;
+    var from = o.from && o.from > first ? o.from : first;
+    if (from > to) from = to;
+    var oldest = addDays(to, 1 - PERF_MAX_DAYS);
+    if (from < oldest) from = oldest; // keep the most recent days
+    var days = dayRange(from, to, PERF_MAX_DAYS);
+    if (!days.length) return null;
+
+    var active = (o.tasks || []).filter(function (t) { return t.active; }).map(function (t) {
+      var a = t.assignedTo || ['all'];
+      var everyone = a.indexOf('all') !== -1 || a.indexOf('') !== -1;
+      return { task: t, holders: people.filter(function (u) {
+        return everyone || a.indexOf(lower(u.name)) !== -1 || a.indexOf(lower(u.role)) !== -1;
+      }) };
+    });
+
+    var totals = tally(), trend = [], skipped = [];
+    var byPerson = {}, byFloor = {}, bySection = {}, byTask = {};
+    people.forEach(function (u) { byPerson[u.name] = tally(); });
+
+    days.forEach(function (d) {
+      if (noData[d] && !submitted[d]) { skipped.push(d); return; }
+      var working = {};
+      people.forEach(function (u) { working[u.name] = activeOn(u, history[u.name], d, today); });
+      var day = tally();
+      active.forEach(function (x) {
+        var t = x.task;
+        if (!isDueOn(t, d)) return;
+        var sub = latest[d + '__' + t.taskId];
+        var holders = x.holders.filter(function (u) { return working[u.name]; });
+        if (!holders.length && !sub) return; // vacant position
+        var state = !sub ? 'PENDING' : (String(sub.status).toUpperCase() === 'FAIL' ? 'FAIL' : 'PASS');
+        var floors = [];
+        (holders.length ? holders : x.holders).forEach(function (u) {
+          if (floors.indexOf(floorOf(u)) === -1) floors.push(floorOf(u));
+        });
+        if (!floors.length) floors = ['General'];
+        floors.forEach(function (f) { count(byFloor[f] = byFloor[f] || tally(), state); });
+        if (wantFloor && floors.indexOf(wantFloor) === -1) return;
+        count(totals, state);
+        count(day, state);
+        count(bySection[t.section] = bySection[t.section] || tally(), state);
+        var bt = byTask[t.taskId] = byTask[t.taskId] ||
+          { taskId: t.taskId, taskName: t.taskName, section: t.section, due: 0, missed: 0 };
+        bt.due++;
+        if (state === 'PENDING') bt.missed++;
+        holders.forEach(function (u) { count(byPerson[u.name], state); });
+      });
+      close(day);
+      day.date = d;
+      trend.push(day);
+    });
+    close(totals);
+
+    var employees = people.filter(function (u) {
+      if (wantFloor && floorOf(u) !== wantFloor) return false;
+      return byPerson[u.name].assigned > 0 || (!u.active && !!str(u.floor));
+    }).map(function (u) {
+      var t = close(byPerson[u.name]);
+      t.name = u.name; t.role = u.role; t.floor = floorOf(u);
+      t.status = !t.assigned ? 'Vacant' : (!t.missed ? 'Completed' : (!t.done ? 'Not started' : 'Partly done'));
+      return t;
+    }).sort(function (a, b) {
+      return (a.status === 'Vacant') - (b.status === 'Vacant') || b.pct - a.pct ||
+        b.done - a.done || (a.name < b.name ? -1 : 1);
+    });
+
+    var floorNames = Object.keys(byFloor);
+    people.forEach(function (u) { if (str(u.floor) && floorNames.indexOf(floorOf(u)) === -1) floorNames.push(floorOf(u)); });
+    var ORDER = ['ground floor', 'first floor', 'second floor', 'third floor'];
+    var rank = function (n) { var i = ORDER.indexOf(lower(n)); return i === -1 ? ORDER.length : i; };
+    floorNames.sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : 1); });
+    var floors = floorNames.map(function (n) {
+      var t = close(byFloor[n] || tally());
+      t.floor = n;
+      return t;
+    });
+
+    var sections = Object.keys(bySection).map(function (n) {
+      var t = close(bySection[n]); t.section = n; return t;
+    }).sort(function (a, b) { return b.pct - a.pct || (a.section < b.section ? -1 : 1); });
+
+    var topMissed = Object.keys(byTask).map(function (k) { return byTask[k]; })
+      .filter(function (t) { return t.missed > 0; })
+      .sort(function (a, b) { return b.missed - a.missed || b.missed / b.due - a.missed / a.due || (a.taskId < b.taskId ? -1 : 1); })
+      .slice(0, 5);
+
+    return {
+      from: days[0], to: days[days.length - 1], today: today, firstDay: first, floor: wantFloor,
+      totals: totals, trend: trend, noDataDays: skipped,
+      employees: employees, floors: floors, sections: sections, topMissed: topMissed
+    };
+  }
+
   // ── admin date-range report (PDF) ────────────────────────────
   // One entry per IST day in [dateFrom, dateTo] (at most REPORT_MAX_DAYS).
   // Each day lists the tasks due that day — every active task, or, when
@@ -1070,6 +1229,9 @@ var DeepaCore = (function () {
     validateEntries: validateEntries,
     computeDashboard: computeDashboard,
     computeReport: computeReport,
+    computePerformance: computePerformance,
+    parseDayList: parseDayList,
+    activeOn: activeOn,
     REPORT_MAX_DAYS: REPORT_MAX_DAYS,
     listPhotos: listPhotos,
     cleanPhotoTime: cleanPhotoTime,

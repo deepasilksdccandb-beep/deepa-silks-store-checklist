@@ -56,6 +56,7 @@ function doGet(e) {
       case 'getChecklist': result = actionGetChecklist(p);  break;
       case 'getDashboard': result = actionGetDashboard(p);  break;
       case 'getReport':    result = actionGetReport(p);     break;
+      case 'getPerformance': result = actionGetPerformance(p); break;
       case 'getTasks':     result = actionGetTasks(p);      break;
       case 'getUsers':     result = actionGetUsers(p);      break;
       case 'getSettings':  result = actionGetSettings(p);   break;
@@ -404,7 +405,7 @@ function actionGetUsers(p) {
   var auth = requireSession_(p, true);
   if (auth.error) return { ok: false, error: auth.error, code: auth.code };
   var users = loadUsers_(0, true).map(function (u) {
-    return { name: u.name, role: u.role, access: u.access, active: u.active, pinSet: !!u.pin, isAdmin: u.isAdmin };
+    return { name: u.name, role: u.role, floor: u.floor || '', access: u.access, active: u.active, pinSet: !!u.pin, isAdmin: u.isAdmin };
   });
   return { ok: true, users: users, me: { name: auth.s.sess.name, access: auth.s.sess.access } };
 }
@@ -437,7 +438,7 @@ function actionAddUser(p, sess) {
     if (users.some(function (u) { return u.pin && DeepaCore.verifyPin(u.pin, pin, salt); })) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
-    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access']);
+    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access', 'Floor']);
     var m = readMatrix_('Users');
     var col = DeepaCore.mapColumns(m.headers, 'user');
     var row = new Array(m.headers.length).fill('');
@@ -446,8 +447,10 @@ function actionAddUser(p, sess) {
     row[col.role] = role;
     row[col.active] = active;
     row[col.access] = access;
+    row[col.floor] = DeepaCore.cleanText(p.floor, 40);
     sheet_('Users').appendRow(row);
     invalidate_('Users');
+    recordStaffStatus_(name, active);
     logActivity_(sess, 'Staff added', name, 'Role: ' + role + ', Access: ' + access, access === 'Staff' ? '' : 'Check');
     return { ok: true, message: 'Staff member added.' };
   });
@@ -463,6 +466,7 @@ function actionUpdateUser(p, sess) {
   var patch = { access: wantedAccess_(p.access), newPin: newPin };
   if (p.role !== undefined) patch.role = DeepaCore.cleanText(p.role, 40) || 'Staff';
   if (p.active !== undefined) patch.active = DeepaCore.normYesNo(p.active, 'Yes');
+  if (p.floor !== undefined) patch.floor = DeepaCore.cleanText(p.floor, 40);
   return withLock_(function () {
     var users = loadUsers_(0, true);
     var target = users.find(function (u) { return u.name === name; });
@@ -474,7 +478,7 @@ function actionUpdateUser(p, sess) {
       return { ok: false, error: 'That PIN is already in use. Choose a different one.', code: 'VALIDATION' };
     }
 
-    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access']);
+    ensureHeaders_('Users', ['Name', 'PIN', 'Role', 'Active', 'Access', 'Floor']);
     var sheet = sheet_('Users');
     var m = readMatrix_('Users');
     var col = DeepaCore.mapColumns(m.headers, 'user');
@@ -490,7 +494,15 @@ function actionUpdateUser(p, sess) {
       }
       if (patch.active !== undefined) {
         sheet.getRange(row, col.active + 1).setValue(active);
-        if ((active === 'Yes') !== target.active) changes.push(active === 'Yes' ? 'Activated' : 'Deactivated');
+        if ((active === 'Yes') !== target.active) {
+          changes.push(active === 'Yes' ? 'Activated' : 'Deactivated');
+          recordStaffStatus_(name, active);
+        }
+      }
+      if (p.floor !== undefined) {
+        var floor = DeepaCore.cleanText(p.floor, 40);
+        sheet.getRange(row, col.floor + 1).setValue(floor);
+        if (floor !== (target.floor || '')) changes.push('Floor: ' + (target.floor || '-') + ' → ' + (floor || '-'));
       }
       // Always written, so a later Role edit can never change access by itself.
       sheet.getRange(row, col.access + 1).setValue(access);
@@ -521,6 +533,50 @@ function revokeUserSessions_(name) {
   // Best-effort: sessions live in a shared cache we cannot enumerate,
   // so we bump a per-user revocation stamp checked on each request.
   cachePut_('rev:' + name, String(Date.now()), 21600);
+}
+
+// ── staff status history ───────────────────────────────────────
+// One row each time a person is switched on or off in the app. Reports use it
+// so that a vacant position only drops its tasks for the days it was vacant.
+var STATUS_SHEET_ = 'Staff_History';
+function recordStaffStatus_(name, active) {
+  var sheet = ss_().getSheetByName(STATUS_SHEET_);
+  if (!sheet) {
+    sheet = ss_().insertSheet(STATUS_SHEET_);
+    sheet.getRange(1, 1, 1, 3).setValues([['Date', 'Name', 'Active']]);
+  }
+  forceTextColumns_(sheet, [0, 1, 2]);
+  sheet.appendRow([todayIst_(), name, active].map(logText_));
+}
+function loadStaffStatus_() {
+  return readMatrix_(STATUS_SHEET_).rows.map(function (r) {
+    return { date: DeepaCore.normDateCell(r[0]), name: str_(r[1]), active: DeepaCore.yes(r[2]) };
+  });
+}
+
+// ── performance report ─────────────────────────────────────────
+function actionGetPerformance(p) {
+  var auth = requireSession_(p, true);
+  if (auth.error) return { ok: false, error: auth.error, code: auth.code };
+  var m = readMatrix_('Submissions');
+  var settings = loadSettings_(60);
+  var report = DeepaCore.computePerformance({
+    tasks: loadTasks_(120).tasks,
+    users: loadUsers_(60),
+    history: loadStaffStatus_(),
+    subs: DeepaCore.normalizeSubmissions(m.headers, m.rows),
+    from: DeepaCore.normDateCell(p.dateFrom),
+    to: DeepaCore.normDateCell(p.dateTo),
+    today: todayIst_(),
+    noData: settings.No_Data_Dates,
+    floor: DeepaCore.cleanText(p.floor, 40)
+  });
+  if (!report) return { ok: false, error: 'Invalid date range.', code: 'VALIDATION' };
+  report.storeName = settings.Store_Name || 'Deepa Silks';
+  if (str_(p.download) === 'yes') {
+    logActivity_(auth.s.sess, 'Report downloaded', report.floor || 'All floors', report.from + ' to ' + report.to, '');
+  }
+  return { ok: true, report: report };
 }
 
 // ── settings ───────────────────────────────────────────────────

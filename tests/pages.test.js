@@ -90,8 +90,8 @@ test('every routed action has a handler function', () => {
     }
   }
   assert.deepStrictEqual(missing, []);
-  // 10 identifier GET routes (health returns a literal) + 11 POST routes
-  assert.strictEqual(count, 21, 'expected 21 routed handler actions, saw ' + count);
+  // 11 identifier GET routes (health returns a literal) + 11 POST routes
+  assert.strictEqual(count, 22, 'expected 22 routed handler actions, saw ' + count);
 });
 
 test('admin task actions exist and are lock-protected', () => {
