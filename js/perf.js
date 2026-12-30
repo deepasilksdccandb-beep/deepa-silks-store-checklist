@@ -134,7 +134,27 @@
     return { rowH: h, pt: Math.max(3.5, Math.min(7.5, h * 1.9)) };
   }
 
-  function drawPdf(Ctor, r) {
+  // Logo files shrunk on a canvas so the PDF stays small. A logo that cannot
+  // be loaded is left out rather than stopping the report.
+  function loadLogo(src, maxW) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = Math.min(maxW, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve({ url: c.toDataURL('image/png'), ratio: w / h });
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function drawPdf(Ctor, r, logos) {
+    logos = logos || {};
     var doc = new Ctor({ unit: 'mm', format: 'a4', orientation: 'landscape' });
     var rep = global.DeepaReport;
 
@@ -173,9 +193,18 @@
 
     var t = r.totals;
     rect(0, 0, 297, 17, MAROON);
-    text(r.storeName + ' - Employee Performance Report', 8, 7.5, { pt: 14, bold: true, color: [255, 255, 255] });
-    text(periodLabel(r) + '  |  ' + (r.floor || 'All floors'), 8, 13.5, { pt: 9, color: [255, 248, 231] });
-    text('Generated ' + longDay(r.today) + (r.to === r.today ? ' (today still in progress)' : ''), 289, 13.5, { pt: 8, color: [255, 248, 231], align: 'right' });
+    // A logo centred on a white chip, keeping its shape.
+    function logo(l, x, y, w, h) {
+      doc.setFillColor(255, 255, 255); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'F');
+      var lw = Math.min(w - 2, (h - 1.6) * l.ratio), lh = lw / l.ratio;
+      doc.addImage(l.url, 'PNG', x + (w - lw) / 2, y + (h - lh) / 2, lw, lh, undefined, 'FAST');
+    }
+    var titleX = 8;
+    if (logos.client) { logo(logos.client, 8, 1.5, 13, 14); titleX = 25; }
+    if (logos.company) logo(logos.company, 253, 3.75, 36, 9.5);
+    text(r.storeName + ' - Employee Performance Report', titleX, 7.5, { pt: 14, bold: true, color: [255, 255, 255] });
+    text(periodLabel(r) + '  |  ' + (r.floor || 'All floors') + '  |  Generated ' + longDay(r.today)
+      + (r.to === r.today ? ' (today still in progress)' : ''), titleX, 13.5, { pt: 9, color: [255, 248, 231] });
 
     var people = r.employees.filter(function (e) { return e.status !== 'Vacant'; });
     var allDone = people.filter(function (e) { return e.status === 'Completed'; }).length;
@@ -279,8 +308,13 @@
     return 'Deepa-Silks-performance_' + r.from + '_to_' + r.to + (r.floor ? '_' + r.floor.replace(/[^A-Za-z0-9]+/g, '-') : '') + '.pdf';
   }
   function downloadPdf(r) {
-    return global.DeepaReport.ensureJsPdf().then(function (Ctor) {
-      global.DeepaReport.savePdf(drawPdf(Ctor, r), fileName(r));
+    return Promise.all([
+      global.DeepaReport.ensureJsPdf(),
+      loadLogo('images/deepa-logo.png', 200),
+      loadLogo('images/cb-logo.png', 600)
+    ]).then(function (got) {
+      var doc = drawPdf(got[0], r, { client: got[1], company: got[2] });
+      global.DeepaReport.savePdf(doc, fileName(r));
     });
   }
 
