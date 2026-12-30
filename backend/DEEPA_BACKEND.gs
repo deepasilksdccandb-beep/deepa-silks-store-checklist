@@ -92,6 +92,7 @@ function doPost(e) {
       case 'deleteTask':     result = super_(p, actionDeleteTask);  break;
       case 'addUser':        result = admin_(p, actionAddUser);     break;
       case 'updateUser':     result = admin_(p, actionUpdateUser);  break;
+      case 'unlockSignIn':   result = admin_(p, actionUnlockSignIn); break;
       case 'updateSettings': result = super_(p, actionUpdateSettings); break;
       default:               result = { ok: false, error: 'Unknown action.', code: 'BAD_ACTION' };
     }
@@ -306,7 +307,7 @@ function actionLogin(p) {
       return { ok: false, error: 'Too many failed attempts. Try again in a few minutes.', code: 'RATE' };
     }
     // Per-PIN limiter: ≥5 failures locks that PIN.
-    var rlKey = 'rl:' + DeepaCore.sha256Hex(pin).slice(0, 16);
+    var rlKey = 'rl:' + prop('RL_GEN', '0') + ':' + DeepaCore.sha256Hex(pin).slice(0, 16);
     var rl = cacheGet_(rlKey) || { fails: 0, until: 0 };
     if (rl.until > now) {
       return { ok: false, error: 'Too many failed attempts for this PIN. Try again in a few minutes.', code: 'RATE' };
@@ -359,6 +360,17 @@ function actionLogin(p) {
       isAdmin: created.session.isAdmin,
       expiresInMin: Math.round(created.ttlSec / 60)
     };
+  });
+}
+
+// Lifts every wrong-PIN block at once. The per-PIN counters cannot be listed,
+// so a new generation number leaves the old ones behind.
+function actionUnlockSignIn(p, sess) {
+  return withLock_(function () {
+    PropertiesService.getScriptProperties().setProperty('RL_GEN', String(Date.now()));
+    cacheDel_('rl:g');
+    logActivity_(sess, 'Sign-in unlocked', '', 'Wrong-PIN blocks cleared', 'Check');
+    return { ok: true };
   });
 }
 

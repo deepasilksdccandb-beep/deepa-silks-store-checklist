@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="images/deepa-logo.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Noto+Serif+Tamil:wght@500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/theme.css"/>
-<link rel="stylesheet" href="css/admin.css?v=4"/>
+<link rel="stylesheet" href="css/admin.css?v=5"/>
 <style id="adm-dash-css">
 /* ════════════════════════════════════════════════════════════════
    OVERVIEW dashboard  (everything scoped under #panel-overview)
@@ -230,6 +230,7 @@
             <div class="panel-sub" id="userSummary">Loading staff&hellip;</div>
           </div>
           <div class="panel-actions">
+            <button type="button" class="btn ghost" id="btnUnlock">&#128275; Unlock sign-in</button>
             <button type="button" class="btn" id="btnAddStaff">&#43; Add Staff</button>
           </div>
         </div>
@@ -1228,6 +1229,16 @@ function setRoleSelect(role) {
 }
 
 document.getElementById('btnAddStaff').addEventListener('click', openUserDrawerAdd);
+document.getElementById('btnUnlock').addEventListener('click', function () {
+  var btn = this;
+  if (!confirm('Unlock sign-in now?\n\nThis clears every wrong-PIN block, so staff can try again at once.')) return;
+  btn.disabled = true;
+  window.DEEPA_API.post('unlockSignIn', {}).then(function (r) {
+    btn.disabled = false;
+    if (r.ok) window.UI.toast('Sign-in unlocked. Staff can try again now.', 'ok');
+    else window.UI.toast(r.error || 'Could not unlock.', 'err');
+  });
+});
 document.getElementById('userCancel').addEventListener('click', closeUserDrawer);
 document.getElementById('userSave').addEventListener('click', saveUser);
 document.getElementById('userOverlay').addEventListener('click', closeUserDrawer);
