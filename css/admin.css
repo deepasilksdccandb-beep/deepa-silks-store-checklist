@@ -434,3 +434,6 @@ body.acc-admin .active-toggle { pointer-events: none; opacity: .6; }
   .adm-nav { overflow-x: auto; scrollbar-width: none; }
   .adm-nav .adm-nav-btn { flex: 1 0 auto; width: auto; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
 }
+
+/* Hides the PIN without using a password field, which would trigger autofill. */
+.pin-mask { -webkit-text-security: disc; }

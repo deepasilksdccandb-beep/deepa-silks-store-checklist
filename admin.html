@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="images/deepa-logo.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Noto+Serif+Tamil:wght@500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/theme.css"/>
-<link rel="stylesheet" href="css/admin.css?v=5"/>
+<link rel="stylesheet" href="css/admin.css?v=6"/>
 <style id="adm-dash-css">
 /* ════════════════════════════════════════════════════════════════
    OVERVIEW dashboard  (everything scoped under #panel-overview)
@@ -238,7 +238,7 @@
         <p class="hint-line">PINs are stored securely on the server and are never displayed here. Use &ldquo;Reset PIN&rdquo; to set a new one.</p>
 
         <div class="toolbar">
-          <input class="search-inp" id="userSearch" type="search" placeholder="&#128269; Search staff..." aria-label="Search staff"/>
+          <input class="search-inp" id="userSearch" type="search" name="staff-filter" autocomplete="off" placeholder="&#128269; Search staff..." aria-label="Search staff"/>
           <select class="filter-sel" id="userRole" aria-label="Filter by role">
             <option value="">All roles</option>
           </select>
@@ -371,7 +371,7 @@
       <label id="u-pinLabel">PIN (4 digits)</label>
       <button type="button" class="pin-toggle" id="u-pinToggle" aria-controls="u-pin" aria-pressed="false">Show</button>
     </div>
-    <input id="u-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Enter PIN" autocomplete="off" aria-label="PIN (4 digits)"/>
+    <input id="u-pin" type="text" class="pin-mask" inputmode="numeric" maxlength="4" placeholder="Enter PIN" autocomplete="off" aria-label="PIN (4 digits)"/>
   </div>
   <div class="grid-2">
     <div class="field"><label for="u-role">Role</label>
@@ -379,7 +379,7 @@
     </div>
     <div class="field"><label for="u-active">Status</label><select id="u-active"><option value="Yes">Active</option><option value="No">Inactive</option></select></div>
   </div>
-  <div class="field"><label for="u-floor">Floor</label><input id="u-floor" type="text" list="floorList" maxlength="40" placeholder="e.g. Ground Floor"/><datalist id="floorList"><option value="Ground Floor"></option><option value="First Floor"></option><option value="Second Floor"></option><option value="General"></option></datalist></div>
+  <div class="field"><label for="u-floor">Floor</label><select id="u-floor"><option value="">No floor</option><option value="Ground Floor">Ground Floor</option><option value="First Floor">First Floor</option><option value="Second Floor">Second Floor</option><option value="General">General</option></select></div>
   <div class="field" id="u-accessRow"><label for="u-access">Access</label>
     <select id="u-access"><option value="Staff">Staff</option><option value="Admin">Admin</option></select>
   </div>
@@ -1130,10 +1130,23 @@ document.getElementById('userBody').addEventListener('click', function (e) {
 function resetPinField() {
   var inp = document.getElementById('u-pin');
   inp.value = '';
-  inp.type = 'password';
+  inp.classList.add('pin-mask');
   var tg = document.getElementById('u-pinToggle');
   tg.textContent = 'Show';
   tg.setAttribute('aria-pressed', 'false');
+}
+// Keeps a floor typed directly into the sheet, so saving does not wipe it.
+function setFloorSelect(floor) {
+  var sel = document.getElementById('u-floor');
+  var val = String(floor || '').trim();
+  var extra = sel.querySelector('option[data-extra]');
+  if (extra) sel.removeChild(extra);
+  if (val && !Array.prototype.some.call(sel.options, function (o) { return o.value === val; })) {
+    var o = new Option(val, val);
+    o.setAttribute('data-extra', '1');
+    sel.add(o);
+  }
+  sel.value = val;
 }
 function openUserDrawer(userName, pinOnly) {
   var u = null;
@@ -1147,7 +1160,7 @@ function openUserDrawer(userName, pinOnly) {
   resetPinField();
   setRoleSelect(u.role);
   setVal('u-active', u.active ? 'Yes' : 'No');
-  setVal('u-floor', u.floor || '');
+  setFloorSelect(u.floor);
   setAccessField(u);
   openBox('userOverlay', 'userDrawer');
   document.getElementById('u-pin').focus();
@@ -1161,7 +1174,7 @@ function openUserDrawerAdd() {
   resetPinField();
   setVal('u-role', 'Staff');
   setVal('u-active', 'Yes');
-  setVal('u-floor', '');
+  setFloorSelect('');
   setAccessField(null);
   openBox('userOverlay', 'userDrawer');
   n.focus();
@@ -1244,8 +1257,8 @@ document.getElementById('userSave').addEventListener('click', saveUser);
 document.getElementById('userOverlay').addEventListener('click', closeUserDrawer);
 document.getElementById('u-pinToggle').addEventListener('click', function () {
   var inp = document.getElementById('u-pin');
-  var show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
+  var show = inp.classList.contains('pin-mask');
+  inp.classList.toggle('pin-mask', !show);
   this.textContent = show ? 'Hide' : 'Show';
   this.setAttribute('aria-pressed', show ? 'true' : 'false');
 });
